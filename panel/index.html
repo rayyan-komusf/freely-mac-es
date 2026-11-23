@@ -1,0 +1,1584 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Freely</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,500;1,500&family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --canvas: #edf0f6; --surface: #ffffff; --surface-2: #f5f7fb; --hover: #e3e8f2;
+    --ink: #252832; --muted: #606572; --soft: #969cab; --line: #e1e5ee; --line-strong: #cdd4e2;
+    --blue: #1c38ea; --blue-2: #1e82e0; --blue-ink: #1733b7; --blue-tint: #e6ebfd;
+    --glass: rgb(27 29 37 / .92); --glass-line: rgb(255 255 255 / .22); --glass-ink: #f4f5f8; --glass-muted: #b9bdc8;
+    --sky: linear-gradient(180deg, #d9e4f6 0%, #eef2f9 34%, #f6f8fb 70%);
+    --live: #1f9d55; --warn: #b45309; --danger: #c2341b;
+    --serif: "EB Garamond", "Iowan Old Style", Georgia, serif;
+    --sans: Geist, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
+    --mono: ui-monospace, "SF Mono", Menlo, monospace;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --canvas: #101218; --surface: #171a21; --surface-2: #1c2028; --hover: #232833;
+      --ink: #eceef3; --muted: #a2a8b4; --soft: #6c7280; --line: #262b35; --line-strong: #353b47;
+      --blue: #3b55f0; --blue-2: #2b8ae6; --blue-ink: #9fb0ff; --blue-tint: #1b2350;
+      --glass: rgb(40 44 56 / .92); --glass-line: rgb(255 255 255 / .14);
+      --sky: linear-gradient(180deg, #172036 0%, #141824 40%, #121419 75%);
+      --live: #3ecf7a; --warn: #f0a04b; --danger: #ff7a5c;
+      color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: var(--canvas); color: var(--ink); font: 14px/1.5 var(--sans);
+    -webkit-font-smoothing: antialiased; overflow: hidden;
+  }
+  button, input, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  :where(button, input, textarea, [tabindex]):focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+  svg.i { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* ---------- Estructura ---------- */
+  .app { display: grid; grid-template-columns: 248px minmax(0, 1fr); height: 100%; }
+  .sidebar { display: flex; flex-direction: column; min-height: 0; padding: 14px 10px 12px; border-right: 1px solid var(--line); background: var(--canvas); }
+  .brand { display: flex; align-items: center; gap: 8px; padding: 4px 10px 16px; font-weight: 600; font-size: 15px; letter-spacing: -.01em; }
+  .brand-mark { width: 22px; height: 22px; border-radius: 7px; display: grid; place-items: center; color: #fff;
+    background: radial-gradient(110% 110% at 10% 15%, var(--blue-2), var(--blue)); box-shadow: inset 0 1px 1px rgb(255 255 255 / .35); }
+  .brand-mark svg { width: 12px; height: 12px; stroke-width: 2; }
+  .nav { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }
+  .nav-label { display: flex; align-items: center; justify-content: space-between; padding: 14px 10px 4px; font-size: 11px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--soft); }
+  .nav-label button { border: 0; background: transparent; color: var(--muted); width: 26px; height: 26px; border-radius: 7px; display: grid; place-items: center; }
+  .nav-label button:hover { background: var(--hover); color: var(--ink); }
+  .nav-item { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 36px; padding: 6px 10px; border: 0; border-radius: 9px; background: transparent; text-align: left; color: var(--ink); }
+  .nav-item:hover { background: var(--hover); }
+  .nav-item[aria-current="page"] { background: var(--surface); box-shadow: 0 0 0 1px var(--line), 0 1px 2px rgb(20 26 49 / .06); }
+  .nav-item .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .nav-item .count { font-size: 12px; color: var(--soft); font-variant-numeric: tabular-nums; }
+  .nav-item .in-use { width: 7px; height: 7px; border-radius: 50%; background: var(--blue); box-shadow: 0 0 0 3px var(--blue-tint); flex: none; }
+  .nav-item .ic { color: var(--muted); display: grid; }
+  .nav-empty { padding: 4px 10px; font-size: 13px; color: var(--soft); }
+  .side-foot { padding: 10px 10px 0; font-size: 12px; color: var(--soft); border-top: 1px solid var(--line); margin-top: 8px; }
+  .side-foot b { color: var(--blue-ink); font-weight: 600; }
+
+  main { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--surface); }
+  .mobile-bar { display: none; }
+  .view { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+
+  /* ---------- Controles ---------- */
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 34px; padding: 6px 12px; border-radius: 10px;
+    border: 1px solid var(--line-strong); background: var(--surface); font-weight: 500; font-size: 13px; white-space: nowrap; }
+  .btn:hover { background: var(--surface-2); }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .btn.icon { padding: 6px 8px; }
+  .btn.primary { color: #fff; border-color: #6f86f2;
+    background: radial-gradient(101% 101% at 66% 82%, rgb(255 255 255 / .28), transparent), radial-gradient(115% 115% at 10% 17%, var(--blue-2), var(--blue));
+    box-shadow: 0 6px 16px rgb(70 98 230 / .28), inset -2px -2px 3px rgb(191 229 251 / .35), inset 2px 2px 3px rgb(19 26 228 / .12); }
+  .btn.primary:hover { filter: brightness(1.06); }
+  .btn.primary:active { transform: translateY(1px); }
+  .btn.primary:disabled { filter: grayscale(1); opacity: .4; box-shadow: none; transform: none; }
+  .btn.ghost { border-color: transparent; background: transparent; color: var(--muted); }
+  .btn.ghost:hover { background: var(--surface-2); color: var(--ink); }
+  .btn.danger { color: var(--danger); }
+  .badge { display: inline-flex; align-items: center; gap: 7px; padding: 5px 11px; border-radius: 999px; font-size: 12px; font-weight: 500; background: var(--blue-tint); color: var(--blue-ink); white-space: nowrap; }
+  .badge::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--blue); }
+
+  /* ---------- En vivo ---------- */
+  #viewVivo { background: var(--sky); }
+  .live-bar { display: flex; align-items: center; gap: 10px; padding: 14px 24px; }
+  .status { display: inline-flex; align-items: center; gap: 8px; font-weight: 500; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--soft); flex: none; }
+  .dot.on { background: var(--live); box-shadow: 0 0 0 3px color-mix(in srgb, var(--live) 22%, transparent); }
+  .dot.paused { background: var(--warn); }
+  .space-chip { display: inline-flex; align-items: center; gap: 7px; min-width: 0; max-width: 260px; padding: 5px 11px 5px 9px; border-radius: 999px;
+    border: 1px solid var(--line-strong); background: color-mix(in srgb, var(--surface) 75%, transparent); font-size: 12px; color: var(--muted); }
+  .space-chip:hover { color: var(--ink); border-color: var(--soft); }
+  .space-chip b { color: var(--ink); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .spacer { flex: 1; }
+  #pauseBtn.paused { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+  body.is-paused #answers, body.is-paused #transcript { opacity: .45; }
+
+  .live { flex: 1; min-height: 0; display: grid; grid-template-rows: minmax(0, 1.7fr) minmax(120px, 1fr); gap: 14px; padding: 4px 24px 20px; }
+  #answers { min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 4px 8px 24px; margin: -4px -8px 0; }
+  .answer { border-radius: 20px; padding: 16px 20px; color: var(--glass-ink); background: var(--glass); border: 1px solid var(--glass-line);
+    box-shadow: inset 0 1px 1px rgb(255 255 255 / .18), 0 8px 20px rgb(20 26 49 / .18); }
+  @supports (backdrop-filter: blur(12px)) { .answer { backdrop-filter: blur(14px) saturate(1.2); } }
+  .answer .q { font-size: 12px; color: var(--glass-muted); margin-bottom: 8px; overflow-wrap: anywhere; }
+  .answer .a { font-size: 17px; line-height: 1.5; overflow-wrap: anywhere; }
+  .answer.old { color: var(--ink); background: color-mix(in srgb, var(--surface) 82%, transparent); border-color: var(--line); box-shadow: none; backdrop-filter: none; }
+  .answer.old .q { color: var(--soft); }
+  .answer.old .a { font-size: 14px; color: var(--muted); }
+  .answer.err { background: var(--surface); color: var(--danger); border-color: var(--danger); box-shadow: none; }
+  .a p { margin: 0 0 8px; } .a p:last-child { margin-bottom: 0; }
+  .a ul { margin: 4px 0 8px; padding-left: 20px; }
+  .a strong { color: inherit; font-weight: 600; }
+  .answer:not(.old) .a strong { color: #fff; text-decoration: underline 2px color-mix(in srgb, var(--blue-2) 80%, #fff); text-underline-offset: 4px; }
+  .a pre { background: rgb(0 0 0 / .28); border: 1px solid var(--glass-line); border-radius: 10px; padding: 10px 12px; overflow-x: auto; font-size: 13px; }
+  .answer.old .a pre { background: var(--surface-2); border-color: var(--line); }
+  .a code { font-family: var(--mono); font-size: .9em; }
+  .a .warn { color: #ffc27a; }
+  .answer.old .a .warn { color: var(--warn); }
+  .live-empty { margin: auto; max-width: 420px; text-align: center; padding: 24px; }
+  .live-empty h2 { font: 500 34px/1.05 var(--serif); letter-spacing: -.5px; margin: 0 0 10px; }
+  .live-empty p { margin: 0; color: var(--muted); }
+
+  .transcript-card { min-height: 0; display: flex; flex-direction: column; border-radius: 16px; border: 1px solid var(--line); background: color-mix(in srgb, var(--surface) 88%, transparent); }
+  .card-head { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px 6px; font-size: 11px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--soft); }
+  #transcript { flex: 1; min-height: 0; overflow-y: auto; padding: 0 14px 12px; font-size: 13px; color: var(--muted); }
+  #transcript div { padding: 2px 0; }
+  #transcript div:last-child { color: var(--ink); }
+  #transcript .who { display: inline-block; min-width: 40px; font-size: 10px; font-weight: 600; letter-spacing: .04em; margin-right: 6px; }
+  #transcript .ellos .who { color: var(--blue-ink); }
+  #transcript .yo { opacity: .75; }
+  #transcript .yo .who { color: var(--soft); }
+  .transcript-empty { color: var(--soft); }
+
+  /* ---------- Espacio (proyecto o solo contexto) ---------- */
+  .space-head { display: flex; align-items: flex-start; gap: 16px; padding: 22px 32px 0; }
+  .space-head .titles { flex: 1; min-width: 0; }
+  .eyebrow { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+  .space-head h1 { margin: 2px 0 4px; font-size: 26px; line-height: 1.2; font-weight: 600; letter-spacing: -.02em; overflow-wrap: anywhere; }
+  .space-head .desc { margin: 0; color: var(--muted); max-width: 60ch; }
+  .head-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; padding-top: 18px; }
+  .menu-wrap { position: relative; }
+  .menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; min-width: 200px; padding: 6px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line-strong); box-shadow: 0 16px 40px rgb(20 26 49 / .16); }
+  .menu button { display: flex; align-items: center; gap: 9px; width: 100%; padding: 8px 10px; border: 0; border-radius: 8px; background: transparent; text-align: left; }
+  .menu button:hover, .menu button:focus-visible { background: var(--surface-2); outline: none; }
+  .menu button.danger { color: var(--danger); }
+  .menu hr { border: 0; border-top: 1px solid var(--line); margin: 6px 4px; }
+  .menu .sub { display: block; font-size: 12px; color: var(--soft); }
+  .menu .group { padding: 8px 10px 4px; font-size: 11px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--soft); }
+  .menu button[aria-checked="true"]::after { content: ""; margin-left: auto; width: 14px; height: 14px; flex: none;
+    background: var(--blue); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.5l3 3 7-7' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.5l3 3 7-7' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat; }
+
+  .space-body { flex: 1; min-height: 0; overflow-y: auto; padding: 20px 32px 16px; }
+  .docs { border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+  .docs-head { display: flex; justify-content: space-between; align-items: baseline; padding: 10px 14px; background: var(--surface-2); border-bottom: 1px solid var(--line); font-size: 12px; color: var(--muted); }
+  .docs-head b { color: var(--ink); font-weight: 600; }
+  .doc { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 8px 8px 14px; border-top: 1px solid var(--line); }
+  .doc:first-of-type { border-top: 0; }
+  .doc-ext { flex: none; width: 38px; height: 30px; border-radius: 7px; display: grid; place-items: center; font: 600 10px/1 var(--sans); letter-spacing: .02em;
+    color: var(--muted); background: var(--surface-2); border: 1px solid var(--line); }
+  .doc-ext.pdf { color: #c2341b; background: color-mix(in srgb, #c2341b 9%, var(--surface)); border-color: color-mix(in srgb, #c2341b 22%, var(--surface)); }
+  .doc-ext.colab { color: #b46a00; background: color-mix(in srgb, #f9ab00 12%, var(--surface)); border-color: color-mix(in srgb, #f9ab00 30%, var(--surface)); }
+  .doc-ext.nota { color: var(--blue-ink); background: var(--blue-tint); border-color: color-mix(in srgb, var(--blue) 22%, var(--surface)); }
+  .doc-main { flex: 1; min-width: 0; }
+  .doc-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+  .doc-meta { font-size: 12px; color: var(--soft); }
+  .doc-meta.warn { color: var(--warn); white-space: normal; }
+  .doc .btn.icon { opacity: .55; }
+  .doc:hover .btn.icon, .doc .btn.icon:focus-visible { opacity: 1; }
+  .space-empty { text-align: center; padding: 36px 16px 12px; max-width: 460px; margin: 0 auto; }
+  .space-empty h2 { font: 500 34px/1.05 var(--serif); letter-spacing: -.5px; margin: 0 0 10px; }
+  .space-empty p { margin: 0; color: var(--muted); }
+  .skeleton { height: 52px; border-top: 1px solid var(--line); background: linear-gradient(90deg, transparent, var(--surface-2), transparent); }
+
+  details.instr { margin-top: 16px; border: 1px solid var(--line); border-radius: 14px; }
+  details.instr summary { display: flex; align-items: center; gap: 8px; padding: 12px 14px; cursor: pointer; font-weight: 500; list-style: none; }
+  details.instr summary::-webkit-details-marker { display: none; }
+  details.instr summary .chev { margin-left: auto; transition: transform .15s; color: var(--soft); }
+  details.instr[open] summary .chev { transform: rotate(180deg); }
+  details.instr summary .hint { font-weight: 400; color: var(--soft); font-size: 12px; }
+  .instr-body { padding: 0 14px 14px; }
+  .instr-body p { margin: 0 0 8px; font-size: 13px; color: var(--muted); }
+  .instr-body textarea { width: 100%; min-height: 130px; resize: vertical; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--surface-2); font-size: 13px; line-height: 1.5; }
+  .instr-actions { display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin-top: 8px; font-size: 12px; color: var(--soft); }
+
+  /* ---------- Composer tipo chat ---------- */
+  .composer-wrap { padding: 0 32px 20px; }
+  .composer { border-radius: 22px; border: 1px solid var(--line-strong); background: var(--surface); padding: 10px 10px 8px 14px;
+    box-shadow: 0 10px 30px rgb(20 26 49 / .08), 0 1px 2px rgb(20 26 49 / .06); transition: border-color .15s, box-shadow .15s; }
+  .composer:focus-within { border-color: color-mix(in srgb, var(--blue) 45%, var(--line-strong)); box-shadow: 0 10px 30px rgb(28 56 234 / .1), 0 0 0 3px var(--blue-tint); }
+  .pending { display: flex; flex-wrap: wrap; gap: 6px; padding: 2px 0 8px; }
+  .pending:empty { display: none; }
+  .chip { display: inline-flex; align-items: center; gap: 8px; max-width: 240px; padding: 5px 6px 5px 6px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--line); font-size: 12px; }
+  .chip .doc-ext { width: 30px; height: 22px; font-size: 9px; border-radius: 5px; }
+  .chip span.n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .chip button { border: 0; background: transparent; color: var(--soft); width: 20px; height: 20px; border-radius: 6px; display: grid; place-items: center; }
+  .chip button:hover { background: var(--hover); color: var(--ink); }
+  .chip.bad { border-color: var(--warn); color: var(--warn); }
+  #texto { display: block; width: 100%; min-height: 24px; max-height: 180px; resize: none; border: 0; outline: none; background: transparent; padding: 4px 0 6px; font-size: 15px; line-height: 1.45; }
+  #texto::placeholder { color: var(--soft); }
+  .composer-row { display: flex; align-items: center; gap: 6px; }
+  .round { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; border: 1px solid var(--line-strong); background: var(--surface); color: var(--muted); }
+  .round:hover { color: var(--ink); background: var(--surface-2); }
+  .dest { display: inline-flex; align-items: center; gap: 7px; min-height: 34px; max-width: 260px; padding: 5px 10px 5px 9px; border-radius: 999px; border: 1px solid var(--line-strong); background: var(--surface); font-size: 13px; }
+  .dest:hover { background: var(--surface-2); }
+  .dest .ic { color: var(--blue); display: grid; }
+  .dest .k:empty { display: none; }
+  .dest .n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+  .dest .k { color: var(--soft); }
+  .composer-hint { font-size: 12px; color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  #sendBtn { width: 36px; height: 36px; min-height: 0; padding: 0; border-radius: 12px; }
+  #sendBtn:disabled { filter: grayscale(1); opacity: .35; box-shadow: none; }
+  #sendBtn.busy svg { animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .composer-wrap .menu { top: auto; bottom: calc(100% + 8px); left: 0; right: auto; min-width: 260px; max-height: 340px; overflow-y: auto; }
+
+  .drop { position: absolute; inset: 10px; z-index: 40; display: grid; place-items: center; border-radius: 22px; border: 2px dashed var(--blue);
+    background: color-mix(in srgb, var(--blue-tint) 88%, transparent); pointer-events: none; text-align: center; }
+  .drop h2 { font: 500 34px/1.1 var(--serif); margin: 0 0 6px; color: var(--ink); }
+  .drop p { margin: 0; color: var(--muted); }
+
+  /* ---------- Diálogos y aviso ---------- */
+  dialog { width: min(420px, calc(100% - 32px)); border: 1px solid var(--line-strong); border-radius: 18px; padding: 22px; background: var(--surface); color: var(--ink); box-shadow: 0 24px 60px rgb(20 26 49 / .25); }
+  dialog::backdrop { background: rgb(12 16 30 / .4); }
+  dialog h3 { margin: 0 0 6px; font-size: 18px; font-weight: 600; letter-spacing: -.01em; }
+  dialog p { margin: 0 0 14px; color: var(--muted); }
+  dialog label { display: block; font-size: 12px; font-weight: 500; color: var(--muted); margin-bottom: 6px; }
+  dialog input[type=text] { width: 100%; min-height: 40px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--surface-2); }
+  .check { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 13px; color: var(--ink); font-weight: 400; }
+  .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+  .field-error { color: var(--danger); font-size: 12px; margin-top: 6px; }
+
+  .toast { position: fixed; left: 50%; bottom: 22px; transform: translate(-50%, 8px); z-index: 60; display: flex; align-items: center; gap: 12px;
+    max-width: calc(100% - 32px); padding: 9px 10px 9px 16px; border-radius: 14px; background: var(--glass); color: var(--glass-ink); border: 1px solid var(--glass-line);
+    font-size: 13px; box-shadow: 0 14px 34px rgb(20 26 49 / .25); opacity: 0; pointer-events: none; transition: opacity .18s, transform .18s; }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+  .toast button { border: 1px solid var(--glass-line); background: rgb(255 255 255 / .1); color: #fff; border-radius: 9px; padding: 5px 10px; font-weight: 500; font-size: 12px; }
+  .toast button:hover { background: rgb(255 255 255 / .18); }
+  .toast:not(:has(button:not([hidden]))) { padding-right: 16px; }
+
+  /* ---------- Ajustes ---------- */
+  .settings { display: flex; flex-direction: column; gap: 16px; max-width: 720px; }
+  .set-card { border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px 20px; }
+  .set-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+  .set-head h2 { margin: 0; font-size: 16px; font-weight: 600; letter-spacing: -.01em; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 500; background: var(--surface-2); color: var(--muted); border: 1px solid var(--line); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 60%; }
+  .pill.ok { background: color-mix(in srgb, var(--live) 10%, var(--surface)); color: color-mix(in srgb, var(--live) 75%, var(--ink)); border-color: color-mix(in srgb, var(--live) 25%, var(--surface)); }
+  .pill.bad { background: color-mix(in srgb, var(--warn) 10%, var(--surface)); color: var(--warn); border-color: color-mix(in srgb, var(--warn) 25%, var(--surface)); }
+  .field { margin-top: 16px; }
+  .field:first-of-type { margin-top: 0; }
+  .field-label { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 500; }
+  .help { margin: 6px 0 0; font-size: 12px; color: var(--soft); }
+  .help a { color: var(--blue-ink); }
+  .row { display: flex; gap: 8px; align-items: center; }
+  .row > :first-child { flex: 1; min-width: 0; }
+  .input, select.input { width: 100%; min-height: 38px; padding: 7px 12px; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--ink); }
+  select.input { appearance: none; padding-right: 32px; cursor: pointer;
+    background: var(--surface-2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4.5 6.25 8 9.75l3.5-3.5' fill='none' stroke='%23969cab' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") right 10px center/14px no-repeat; }
+  .input:disabled { opacity: .55; cursor: default; }
+  .seg { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line); }
+  .seg button { min-height: 32px; padding: 5px 14px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); font-weight: 500; font-size: 13px; }
+  .seg button:hover { color: var(--ink); }
+  .seg button[aria-checked="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 0 0 1px var(--line-strong), 0 1px 3px rgb(20 26 49 / .08); }
+  .key-saved { display: flex; align-items: center; gap: 10px; min-height: 38px; padding: 6px 6px 6px 12px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--line); font-size: 13px; }
+  .key-saved .ok { color: var(--live); display: grid; }
+  .key-saved span.t { flex: 1; }
+  .app-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 6px; }
+  .app-row { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--line); cursor: pointer; font-size: 13px; }
+  .app-row:hover { background: var(--surface-2); }
+  .app-row:has(input:checked) { border-color: color-mix(in srgb, var(--blue) 45%, var(--line)); background: color-mix(in srgb, var(--blue-tint) 55%, var(--surface)); }
+  .app-row input { accent-color: var(--blue); width: 16px; height: 16px; margin: 0; flex: none; }
+  .app-row .n { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .app-row .open { font-size: 11px; color: var(--live); white-space: nowrap; }
+  .app-row .open::before { content: "● "; }
+  details.more-apps { margin-top: 8px; }
+  details.more-apps summary { cursor: pointer; font-size: 13px; color: var(--blue-ink); padding: 4px 0; }
+  details.more-apps .app-list { margin-top: 8px; }
+  .set-actions { display: flex; align-items: center; justify-content: flex-end; gap: 12px; margin-top: 18px; font-size: 12px; color: var(--muted); }
+  .set-actions .st { flex: 1; }
+  .st.err { color: var(--danger); }
+  .st.good { color: color-mix(in srgb, var(--live) 75%, var(--ink)); }
+  .nav-bottom { margin-top: auto; padding-top: 8px; }
+  .setup-banner { display: flex; align-items: center; gap: 12px; margin: 0 24px 10px; padding: 10px 10px 10px 14px; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--warn) 30%, var(--line)); background: color-mix(in srgb, var(--warn) 8%, var(--surface)); font-size: 13px; }
+  .setup-banner span { flex: 1; }
+  .pending-turn { display: flex; align-items: center; gap: 10px; margin: 0 24px 10px; padding: 8px 8px 8px 14px; border-radius: 14px;
+    background: color-mix(in srgb, var(--surface) 80%, transparent); border: 1px solid var(--line); font-size: 13px; color: var(--muted); }
+  .pending-turn .t { flex: 1; min-width: 0; }
+  .pending-turn .bars { display: inline-flex; align-items: center; gap: 3px; height: 14px; }
+  .pending-turn .bars i { width: 3px; height: 6px; border-radius: 2px; background: var(--blue); animation: talk 1s ease-in-out infinite; }
+  .pending-turn .bars i:nth-child(2) { animation-delay: .15s; } .pending-turn .bars i:nth-child(3) { animation-delay: .3s; }
+  @keyframes talk { 0%, 100% { height: 4px; opacity: .5; } 50% { height: 14px; opacity: 1; } }
+  .wait-bar { height: 2px; border-radius: 2px; background: var(--line); overflow: hidden; margin-top: 5px; }
+  .wait-bar span { display: block; height: 100%; width: 0; background: var(--blue); }
+
+  /* ---------- Ventana estrecha (al lado de Zoom) ---------- */
+  .scrim { display: none; }
+  @media (max-width: 760px) {
+    .app { grid-template-columns: minmax(0, 1fr); }
+    .sidebar { position: fixed; inset: 0 auto 0 0; z-index: 50; width: min(290px, 86vw); transform: translateX(-102%); transition: transform .2s ease; visibility: hidden; }
+    body.drawer-open .sidebar { transform: none; visibility: visible; box-shadow: 0 0 40px rgb(20 26 49 / .2); }
+    body.drawer-open .scrim { display: block; position: fixed; inset: 0; z-index: 45; background: rgb(12 16 30 / .35); }
+    .mobile-bar { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--line); background: var(--surface); }
+    .mobile-bar .t { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .live-bar { padding: 10px 14px; gap: 8px; }
+    #spaceChipCount, details.instr summary .hint { display: none; }
+    .live { padding: 4px 14px 14px; }
+    .space-chip { max-width: 170px; }
+    .space-head { padding: 16px 16px 0; flex-direction: column; gap: 6px; }
+    .head-actions { padding-top: 0; justify-content: flex-start; }
+    .space-body { padding: 16px; }
+    .composer-wrap { padding: 0 12px 12px; }
+    .composer-hint { display: none; }
+    .live-empty h2, .space-empty h2 { font-size: 28px; }
+    .setup-banner, .pending-turn { margin: 0 14px 10px; }
+    .set-card { padding: 16px; }
+    .row { flex-wrap: wrap; }
+    #transcript .who { min-width: 0; }
+  }
+  @media (max-width: 460px) {
+    #pauseBtn .lbl { display: none; }
+    #pauseBtn { padding: 6px 8px; }
+    .space-chip { max-width: 140px; }
+  }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-wave" viewBox="0 0 16 16"><path d="M2 8h1.5M5 5v6M8 3v10M11 5.5v5M14 8h-1"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 16 16"><path d="M9 1.5 3.5 9H8l-1 5.5L12.5 7H8z"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 16 16"><path d="M1.75 4.25c0-.83.67-1.5 1.5-1.5h3l1.5 1.75h5c.83 0 1.5.67 1.5 1.5v5.75c0 .83-.67 1.5-1.5 1.5h-9.5c-.83 0-1.5-.67-1.5-1.5z"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></symbol>
+  <symbol id="i-x" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></symbol>
+  <symbol id="i-up" viewBox="0 0 16 16"><path d="M8 13V3.5M3.75 7.5 8 3.25l4.25 4.25"/></symbol>
+  <symbol id="i-spin" viewBox="0 0 16 16"><path d="M8 2a6 6 0 1 1-6 6"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 16 16"><path d="M4.5 6.25 8 9.75l3.5-3.5"/></symbol>
+  <symbol id="i-dots" viewBox="0 0 16 16"><path d="M3.5 8h.01M8 8h.01M12.5 8h.01" stroke-width="2.4"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 16 16"><path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"/></symbol>
+  <symbol id="i-reset" viewBox="0 0 16 16"><path d="M2.5 8a5.5 5.5 0 1 0 1.6-3.9"/><path d="M2.5 2v3h3"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 16 16"><path d="M5.5 3v10M10.5 3v10" stroke-width="2.2"/></symbol>
+  <symbol id="i-play" viewBox="0 0 16 16"><path d="M4.5 2.75v10.5L13 8z" fill="currentColor"/></symbol>
+  <symbol id="i-pen" viewBox="0 0 16 16"><path d="M10.5 2.5l3 3L6 13H3v-3z"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 16 16"><path d="M2.5 4h11M6 4V2.5h4V4M4 4l.75 9.5h6.5L12 4"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.25"/><path d="M8 1.75v1.6M8 12.65v1.6M14.25 8h-1.6M3.35 8h-1.6M12.42 3.58l-1.13 1.13M4.71 11.29l-1.13 1.13M12.42 12.42l-1.13-1.13M4.71 4.71 3.58 3.58"/></symbol>
+  <symbol id="i-check" viewBox="0 0 16 16"><path d="M3 8.5l3 3 7-7"/></symbol>
+  <symbol id="i-open" viewBox="0 0 16 16"><path d="M9 2.5h4.5V7M13.5 2.5 7.5 8.5M11.5 9.5v3.5h-9v-9H6"/></symbol>
+</svg>
+
+<div class="app">
+  <aside class="sidebar" id="sidebar" aria-label="Espacios">
+    <div class="brand"><span class="brand-mark"><svg class="i"><use href="#i-wave"/></svg></span>freely</div>
+    <nav class="nav">
+      <button class="nav-item" data-view="vivo" id="navVivo">
+        <span class="dot" id="navDot"></span><span class="name">En vivo</span><span class="count" id="navLiveMeta"></span>
+      </button>
+      <div class="nav-label">Contexto</div>
+      <button class="nav-item" data-view="contexto" id="navContexto">
+        <span class="ic"><svg class="i"><use href="#i-bolt"/></svg></span><span class="name">Solo contexto</span><span class="count"></span>
+      </button>
+      <div class="nav-label">Proyectos <button type="button" id="newProjectSide" aria-label="Nuevo proyecto" title="Nuevo proyecto"><svg class="i"><use href="#i-plus"/></svg></button></div>
+      <div id="projectList"></div>
+      <div class="nav-bottom">
+        <button class="nav-item" data-view="ajustes" id="navAjustes">
+          <span class="ic"><svg class="i"><use href="#i-gear"/></svg></span><span class="name">Ajustes</span><span class="count" id="navAjMeta"></span>
+        </button>
+      </div>
+    </nav>
+    <div class="side-foot">La IA responde con el espacio marcado <b>●</b></div>
+  </aside>
+  <div class="scrim" id="scrim"></div>
+
+  <main id="main">
+    <div class="mobile-bar">
+      <button class="btn ghost icon" id="drawerBtn" aria-label="Abrir espacios"><svg class="i"><use href="#i-menu"/></svg></button>
+      <span class="t" id="mobileTitle">En vivo</span>
+    </div>
+
+    <!-- En vivo -->
+    <section class="view" id="viewVivo" aria-label="En vivo">
+      <div class="live-bar">
+        <span class="status"><span class="dot" id="dot"></span><span id="status">Conectando…</span></span>
+        <button type="button" class="space-chip" id="spaceChip" title="Ver los documentos que usa la IA">Usando <b id="spaceChipName">…</b><span id="spaceChipCount"></span></button>
+        <span class="spacer"></span>
+        <button class="btn icon" id="resetBtn" type="button" disabled title="Conversación nueva: borra lo que se habló. Tus documentos se mantienen." aria-label="Conversación nueva"><svg class="i"><use href="#i-reset"/></svg></button>
+        <button class="btn" id="pauseBtn" type="button" disabled></button>
+      </div>
+      <div class="setup-banner" id="setupBanner" hidden>
+        <span id="setupText">Falta conectar tu IA para que pueda responder.</span>
+        <button class="btn" type="button" data-goto="ajustes">Ir a Ajustes</button>
+      </div>
+      <div class="pending-turn" id="pendingTurn" role="status" hidden>
+        <span class="bars" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="t"><span id="pendingText">Esperando a que termine de preguntar…</span><div class="wait-bar"><span id="waitBar"></span></div></span>
+        <button class="btn" type="button" id="answerNowBtn">Responder ya</button>
+      </div>
+      <div class="live">
+        <div id="answers"></div>
+        <div class="transcript-card">
+          <div class="card-head">Transcripción</div>
+          <div id="transcript"><div class="transcript-empty">Lo que se diga en la llamada aparece aquí.</div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Espacio -->
+    <section class="view" id="viewEspacio" aria-labelledby="spaceTitle" hidden>
+      <div class="space-head">
+        <div class="titles">
+          <span class="eyebrow" id="spaceEyebrow"></span>
+          <h1 id="spaceTitle"></h1>
+          <p class="desc" id="spaceDesc"></p>
+        </div>
+        <div class="head-actions">
+          <span class="badge" id="inUseBadge" hidden>En uso en la llamada</span>
+          <button class="btn primary" id="useBtn" type="button" hidden>Usar en la llamada</button>
+          <div class="menu-wrap">
+            <button class="btn icon" id="moreBtn" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Más acciones"><svg class="i"><use href="#i-dots"/></svg></button>
+            <div class="menu" id="moreMenu" role="menu" hidden>
+              <button role="menuitem" type="button" id="openFolderBtn"><svg class="i"><use href="#i-open"/></svg>Abrir carpeta en Finder</button>
+              <hr>
+              <button role="menuitem" type="button" class="danger" id="deleteBtn"><svg class="i"><use href="#i-trash"/></svg><span id="deleteLabel">Eliminar</span></button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="space-body" id="spaceBody">
+        <div id="docsBox"></div>
+        <details class="instr" id="instrBox" hidden>
+          <summary><svg class="i"><use href="#i-pen"/></svg>Cómo responde la IA en este proyecto <span class="hint" id="instrHint"></span><svg class="i chev"><use href="#i-chev"/></svg></summary>
+          <div class="instr-body">
+            <p>Su rol y su tono en las llamadas de este proyecto. Si lo dejas vacío usa el rol general: te da las palabras exactas que debes decir.</p>
+            <textarea id="instrText" aria-label="Instrucciones del proyecto" placeholder="Ej.: Soy el vendedor. Respondo corto y cálido, siempre cierro invitando a escribir por WhatsApp. Nunca doy descuentos."></textarea>
+            <div class="instr-actions"><span id="instrState"></span><button class="btn" type="button" id="instrSave">Guardar</button></div>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <!-- Ajustes -->
+    <section class="view" id="viewAjustes" aria-labelledby="ajTitle" hidden>
+      <div class="space-head">
+        <div class="titles">
+          <span class="eyebrow"><svg class="i"><use href="#i-gear"/></svg>Ajustes</span>
+          <h1 id="ajTitle">Con qué responde y a quién escucha</h1>
+          <p class="desc">Los cambios se aplican al instante, sin reiniciar Freely.</p>
+        </div>
+      </div>
+      <div class="space-body">
+        <div class="settings">
+          <section class="set-card" aria-labelledby="iaTitle">
+            <div class="set-head"><h2 id="iaTitle">Inteligencia artificial</h2><span class="pill" id="iaPill">…</span></div>
+            <div class="field">
+              <span class="field-label" id="provLabel">Proveedor</span>
+              <div class="seg" role="radiogroup" aria-labelledby="provLabel" id="provSeg">
+                <button type="button" role="radio" data-p="gemini">Gemini</button>
+                <button type="button" role="radio" data-p="anthropic">Claude</button>
+                <button type="button" role="radio" data-p="openai">OpenAI</button>
+                <button type="button" role="radio" data-p="openrouter">OpenRouter</button>
+              </div>
+            </div>
+            <div class="field">
+              <label class="field-label" for="keyInput">API key</label>
+              <div class="key-saved" id="keySaved" hidden>
+                <span class="ok"><svg class="i"><use href="#i-check"/></svg></span><span class="t" id="keySavedText"></span>
+                <button class="btn ghost" type="button" id="keyChange">Cambiar</button>
+              </div>
+              <form class="row" id="keyForm" autocomplete="off">
+                <input class="input" type="password" id="keyInput" spellcheck="false" autocomplete="off" placeholder="Pega tu API key">
+                <button class="btn" type="submit" id="keySave">Guardar</button>
+                <button class="btn ghost" type="button" id="keyCancel" hidden>Cancelar</button>
+              </form>
+              <p class="help" id="keyHelp"></p>
+              <p class="help st err" id="keyError" hidden></p>
+            </div>
+            <div class="field">
+              <label class="field-label" for="modelSelect">Modelo</label>
+              <div class="row">
+                <select class="input" id="modelSelect" disabled></select>
+                <button class="btn primary" type="button" id="modelUse" disabled>Probar y usar</button>
+              </div>
+              <p class="help st" id="modelState">El recomendado es el más rápido para responder en vivo.</p>
+            </div>
+          </section>
+
+          <section class="set-card" aria-labelledby="pacTitle">
+            <div class="set-head"><h2 id="pacTitle">Cómo responde</h2></div>
+            <div class="field">
+              <span class="field-label" id="estLabel">¿Qué te muestro?</span>
+              <div class="seg" role="radiogroup" aria-labelledby="estLabel" id="estSeg">
+                <button type="button" role="radio" data-est="guion">Qué decir</button>
+                <button type="button" role="radio" data-est="ideas">Ideas clave</button>
+              </div>
+              <p class="help st" id="estHelp"></p>
+            </div>
+            <div class="field">
+              <span class="field-label" id="pacLabel">¿Cuánto espero a que termine de preguntar?</span>
+              <div class="seg" role="radiogroup" aria-labelledby="pacLabel" id="pacSeg">
+                <button type="button" role="radio" data-pac="rapida">Rápido</button>
+                <button type="button" role="radio" data-pac="normal">Normal</button>
+                <button type="button" role="radio" data-pac="paciente">Paciente</button>
+              </div>
+              <p class="help st" id="pacHelp"></p>
+            </div>
+          </section>
+
+          <section class="set-card" aria-labelledby="audioTitle">
+            <div class="set-head"><h2 id="audioTitle">Audio</h2><span class="pill" id="audioPill">…</span></div>
+            <div class="field">
+              <span class="field-label" id="modoLabel">¿Dónde está la otra persona?</span>
+              <div class="seg" role="radiogroup" aria-labelledby="modoLabel" id="modoSeg">
+                <button type="button" role="radio" data-m="apps">En una app</button>
+                <button type="button" role="radio" data-m="todo">Todo el audio del Mac</button>
+                <button type="button" role="radio" data-m="persona">En persona</button>
+              </div>
+              <p class="help" id="modoHelp"></p>
+            </div>
+            <div class="field" id="appsField">
+              <span class="field-label">Escucho estas apps <button class="btn ghost" type="button" id="appsRefresh" style="min-height:24px;padding:0 6px;font-size:12px">Actualizar</button></span>
+              <div class="app-list" id="appList"></div>
+              <details class="more-apps" id="moreApps"><summary>Otra app abierta…</summary><div class="app-list" id="otherList"></div></details>
+            </div>
+            <div class="field">
+              <label class="field-label" for="micSelect">Tu micrófono</label>
+              <select class="input" id="micSelect"><option>Cargando…</option></select>
+              <p class="help" id="micHelp">Para que la IA sepa lo que ya respondiste. Con audífonos funciona mejor.</p>
+            </div>
+            <div class="set-actions"><span class="st" id="audioState"></span><button class="btn primary" type="button" id="audioSave">Aplicar</button></div>
+          </section>
+        </div>
+      </div>
+    </section>
+
+    <!-- Composer: igual en todos los espacios, con selector de destino -->
+    <div class="composer-wrap" id="composerWrap" hidden>
+      <form class="composer" id="composer">
+        <div class="pending" id="pending"></div>
+        <textarea id="texto" rows="1" placeholder="Pega texto o escribe una nota…" aria-label="Texto para agregar como contexto"></textarea>
+        <div class="composer-row">
+          <button type="button" class="round" id="attachBtn" aria-label="Adjuntar archivos" title="Adjuntar archivos"><svg class="i"><use href="#i-plus"/></svg></button>
+          <input type="file" id="fileInput" multiple hidden accept=".pdf,.docx,.doc,.rtf,.odt,.txt,.md,.markdown,.csv,.json,.html,.htm,.ipynb">
+          <div class="menu-wrap">
+            <button type="button" class="dest" id="destBtn" aria-haspopup="menu" aria-expanded="false" title="Dónde se guarda">
+              <span class="ic" id="destIcon"></span><span class="k" id="destKind"></span><span class="n" id="destName"></span><svg class="i"><use href="#i-chev"/></svg>
+            </button>
+            <div class="menu" id="destMenu" role="menu" hidden></div>
+          </div>
+          <span class="composer-hint">PDF, Word, TXT, MD, CSV o Colab</span>
+          <span class="spacer"></span>
+          <button type="submit" class="btn primary" id="sendBtn" aria-label="Agregar al contexto" title="Agregar (⌘↵)" disabled><svg class="i"><use href="#i-up"/></svg></button>
+        </div>
+      </form>
+    </div>
+
+    <div class="drop" id="drop" hidden><div><h2>Suéltalo aquí</h2><p>Se agrega a <b id="dropDest"></b></p></div></div>
+  </main>
+</div>
+
+<dialog id="newDialog">
+  <form method="dialog" id="newForm">
+    <h3>Nuevo proyecto</h3>
+    <p>Un proyecto guarda sus documentos y su forma de responder. Úsalo para algo a lo que vas a volver: un cliente, tu negocio, un curso.</p>
+    <label for="newName">Nombre</label>
+    <input type="text" id="newName" maxlength="60" autocomplete="off" placeholder="Ej.: Mi negocio, Un cliente, Curso de estadística">
+    <label class="check"><input type="checkbox" id="newUse" checked> Usarlo ya en la llamada</label>
+    <div class="field-error" id="newError" hidden></div>
+    <div class="dialog-actions">
+      <button class="btn" value="cancel" type="button" id="newCancel">Cancelar</button>
+      <button class="btn primary" type="submit" id="newCreate">Crear proyecto</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="confirmDialog">
+  <h3 id="confirmTitle"></h3>
+  <p id="confirmText"></p>
+  <div class="dialog-actions">
+    <button class="btn" type="button" id="confirmNo">Cancelar</button>
+    <button class="btn danger" type="button" id="confirmYes"></button>
+  </div>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"><span id="toastText"></span><button type="button" id="toastAction" hidden></button></div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const ICON = (name) => '<svg class="i"><use href="#i-' + name + '"/></svg>';
+  const EXTS = new Set(["pdf","docx","doc","rtf","odt","txt","md","markdown","csv","json","html","htm","ipynb"]);
+
+  function esc(s) {
+    return String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  }
+  function fmtTokens(n) {
+    if (n < 1000) return n + " tokens";
+    return "~" + (n < 10000 ? (n / 1000).toFixed(1).replace(".0", "") : Math.round(n / 1000)) + "k tokens";
+  }
+  function extOf(name) {
+    const m = /\.([^.]+)$/.exec(name);
+    return m ? m[1].toLowerCase() : "";
+  }
+  function extBadge(name) {
+    const ext = extOf(name);
+    const label = ext === "ipynb" ? "COLAB" : ext === "markdown" ? "MD" : ext.toUpperCase().slice(0, 4) || "?";
+    const cls = ext === "pdf" ? "pdf" : ext === "ipynb" ? "colab" : ext === "md" || ext === "txt" ? "nota" : "";
+    return '<span class="doc-ext ' + cls + '">' + esc(label) + "</span>";
+  }
+  async function api(method, url, body) {
+    const opts = { method, headers: { "X-Freely": "1" } };
+    if (body instanceof FormData) opts.body = body;
+    else if (body !== undefined) { opts.headers["Content-Type"] = "application/json"; opts.body = JSON.stringify(body); }
+    const res = await fetch(url, opts);
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || "Error " + res.status);
+    return data;
+  }
+  const enc = (key) => encodeURIComponent(key);
+
+  // ---------- Aviso ----------
+  let toastTimer = null;
+  function toast(text, action) {
+    $("toastText").textContent = text;
+    const btn = $("toastAction");
+    btn.hidden = !action;
+    if (action) { btn.textContent = action.label; btn.onclick = () => { hideToast(); action.run(); }; }
+    $("toast").classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(hideToast, action ? 6000 : 2400);
+  }
+  function hideToast() { $("toast").classList.remove("show"); }
+
+  // ---------- Estado ----------
+  const state = { espacios: [], activo: "contexto", view: "vivo", detail: null, pending: [] };
+  try { state.view = localStorage.getItem("freely.view") || "vivo"; } catch {}
+  // #vivo, #contexto o #p:Nombre abren el panel directo en esa vista.
+  if (location.hash.length > 1) state.view = decodeURIComponent(location.hash.slice(1));
+
+  function espacio(key) { return state.espacios.find((e) => e.key === key); }
+  function isSpaceView() { return state.view !== "vivo" && state.view !== "ajustes"; }
+
+  // ---------- Sidebar ----------
+  function renderSidebar() {
+    const ctx = espacio("contexto");
+    $("navContexto").querySelector(".count").textContent = ctx && ctx.count ? ctx.count : "";
+    markInUse($("navContexto"), state.activo === "contexto");
+
+    const list = $("projectList");
+    list.innerHTML = "";
+    const projects = state.espacios.filter((e) => e.tipo === "proyecto");
+    if (!projects.length) {
+      const empty = document.createElement("button");
+      empty.className = "nav-item";
+      empty.innerHTML = '<span class="ic">' + ICON("plus") + '</span><span class="name">Nuevo proyecto</span>';
+      empty.addEventListener("click", openNewDialog);
+      list.appendChild(empty);
+    }
+    for (const p of projects) {
+      const b = document.createElement("button");
+      b.className = "nav-item";
+      b.dataset.view = p.key;
+      b.innerHTML = '<span class="ic">' + ICON("folder") + '</span><span class="name"></span><span class="count"></span>';
+      b.querySelector(".name").textContent = p.nombre;
+      b.querySelector(".count").textContent = p.count || "";
+      markInUse(b, state.activo === p.key);
+      list.appendChild(b);
+    }
+    document.querySelectorAll(".nav-item[data-view]").forEach((b) => {
+      if (b.dataset.view === state.view) b.setAttribute("aria-current", "page");
+      else b.removeAttribute("aria-current");
+    });
+
+    const act = espacio(state.activo);
+    $("spaceChipName").textContent = act ? act.nombre : "Solo contexto";
+    $("spaceChipCount").textContent = act ? " · " + act.count + " doc" + (act.count === 1 ? "" : "s") : "";
+  }
+  function markInUse(btn, on) {
+    const old = btn.querySelector(".in-use");
+    if (old) old.remove();
+    if (on) {
+      const dot = document.createElement("span");
+      dot.className = "in-use";
+      dot.title = "En uso en la llamada";
+      btn.appendChild(dot);
+    }
+  }
+
+  async function loadEspacios() {
+    const d = await fetch("/espacios").then((r) => r.json());
+    state.espacios = d.espacios;
+    state.activo = d.activo;
+    if (isSpaceView() && !espacio(state.view)) state.view = "contexto";
+    renderSidebar();
+    renderDest();
+  }
+
+  // ---------- Vistas ----------
+  function setView(view) {
+    state.view = view;
+    try { localStorage.setItem("freely.view", view); } catch {}
+    history.replaceState(null, "", "#" + encodeURIComponent(view));
+    document.body.classList.remove("drawer-open");
+    const live = view === "vivo";
+    const aj = view === "ajustes";
+    $("viewVivo").hidden = !live;
+    $("viewAjustes").hidden = !aj;
+    $("viewEspacio").hidden = live || aj;
+    $("composerWrap").hidden = live || aj;
+    const e = espacio(view);
+    $("mobileTitle").textContent = live ? "En vivo" : aj ? "Ajustes" : e ? e.nombre : "";
+    renderSidebar();
+    renderDest();
+    if (aj) openAjustes();
+    else if (!live) loadDetail(view);
+  }
+
+  document.addEventListener("click", (ev) => {
+    const nav = ev.target.closest(".nav-item[data-view], [data-goto]");
+    if (nav) setView(nav.dataset.view || nav.dataset.goto);
+  });
+  window.addEventListener("hashchange", () => {
+    const v = decodeURIComponent(location.hash.slice(1));
+    if (v && v !== state.view) setView(v === "vivo" || v === "ajustes" || espacio(v) ? v : "contexto");
+  });
+  $("drawerBtn").addEventListener("click", () => document.body.classList.add("drawer-open"));
+  $("scrim").addEventListener("click", () => document.body.classList.remove("drawer-open"));
+  $("spaceChip").addEventListener("click", () => setView(state.activo));
+
+  // ---------- Detalle de un espacio ----------
+  let detailSeq = 0;
+  async function loadDetail(key, quiet) {
+    const seq = ++detailSeq;
+    const e = espacio(key);
+    if (!quiet) renderHead(e ? { key, nombre: e.nombre, tipo: e.tipo } : null);
+    if (!quiet) $("docsBox").innerHTML = e && e.count ? '<div class="docs">' + '<div class="skeleton"></div>'.repeat(Math.min(e.count, 4)) + "</div>" : "";
+    try {
+      const d = await fetch("/espacios/" + enc(key)).then((r) => { if (!r.ok) throw new Error(); return r.json(); });
+      if (seq !== detailSeq) return;
+      state.detail = d;
+      renderHead(d);
+      renderDocs(d);
+      renderInstr(d, quiet);
+    } catch {
+      if (seq === detailSeq) $("docsBox").innerHTML = '<div class="space-empty"><p>No pude leer este espacio. ¿Sigue corriendo el daemon?</p></div>';
+    }
+  }
+
+  function renderHead(d) {
+    if (!d) return;
+    const proyecto = d.tipo === "proyecto";
+    $("spaceEyebrow").innerHTML = proyecto ? ICON("folder") + "Proyecto" : ICON("bolt") + "Solo contexto";
+    $("spaceTitle").textContent = proyecto ? d.nombre : "Material para estudiar";
+    $("spaceDesc").textContent = proyecto
+      ? "Todo lo que la IA debe saber de este proyecto. Se queda guardado para la próxima llamada."
+      : "Material suelto para algo puntual: una clase, una exposición, una entrevista. Vacíalo cuando termines.";
+    const inUse = state.activo === d.key;
+    $("inUseBadge").hidden = !inUse;
+    $("useBtn").hidden = inUse;
+    $("deleteLabel").textContent = proyecto ? "Eliminar proyecto" : "Vaciar";
+    $("instrBox").hidden = !proyecto;
+  }
+
+  function renderDocs(d) {
+    const box = $("docsBox");
+    if (!d.docs.length) {
+      box.innerHTML = d.tipo === "proyecto"
+        ? '<div class="space-empty"><h2>Cuéntale de ' + esc(d.nombre) + '.</h2><p>Precios, servicios, preguntas frecuentes, tu forma de vender. Arrastra los archivos aquí o pega el texto abajo.</p></div>'
+        : '<div class="space-empty"><h2>¿Qué tiene que estudiar?</h2><p>Arrastra tus PDFs, apuntes o el Colab, o pega texto abajo. En la llamada responde solo con esto.</p></div>';
+      return;
+    }
+    let html = '<div class="docs"><div class="docs-head"><span><b>' + d.count + "</b> documento" + (d.count === 1 ? "" : "s") + "</span><span>" + fmtTokens(d.tokens) + " por pregunta</span></div>";
+    for (const doc of d.docs) {
+      const meta = doc.warning
+        ? '<div class="doc-meta warn">⚠️ ' + esc(doc.warning) + "</div>"
+        : '<div class="doc-meta">' + fmtTokens(doc.tokens) + (doc.source === "pdf-gemini" ? " · escaneado, leído con Gemini" : "") + "</div>";
+      html += '<div class="doc">' + extBadge(doc.name) + '<div class="doc-main"><div class="doc-name">' + esc(doc.name) + "</div>" + meta + "</div>"
+        + '<button class="btn ghost icon" type="button" data-remove="' + esc(doc.name) + '" aria-label="Quitar ' + esc(doc.name) + '" title="Quitar (va a la Papelera)">' + ICON("x") + "</button></div>";
+    }
+    box.innerHTML = html + "</div>";
+  }
+
+  $("docsBox").addEventListener("click", async (ev) => {
+    const btn = ev.target.closest("[data-remove]");
+    if (!btn || !state.detail) return;
+    const name = btn.dataset.remove;
+    btn.disabled = true;
+    try {
+      await api("DELETE", "/espacios/" + enc(state.detail.key) + "/docs/" + enc(name));
+      toast(name + " quitado · está en la Papelera");
+    } catch (e) {
+      toast("No pude quitarlo: " + e.message);
+    }
+    await refresh();
+  });
+
+  let instrSaved = "";
+  function renderInstr(d, quiet) {
+    if (d.tipo !== "proyecto") return;
+    // No pises lo que estás escribiendo cuando llega una actualización.
+    if (quiet && $("instrText").value !== instrSaved) return;
+    instrSaved = d.instrucciones || "";
+    $("instrText").value = instrSaved;
+    $("instrHint").textContent = instrSaved ? "· personalizado" : "· rol general";
+    $("instrState").textContent = "";
+  }
+  $("instrText").addEventListener("input", () => {
+    $("instrState").textContent = $("instrText").value !== instrSaved ? "Sin guardar" : "";
+  });
+  $("instrSave").addEventListener("click", async () => {
+    if (!state.detail) return;
+    $("instrState").textContent = "Guardando…";
+    try {
+      await api("PUT", "/espacios/" + enc(state.detail.key) + "/instrucciones", { texto: $("instrText").value });
+      instrSaved = $("instrText").value.trim();
+      $("instrText").value = instrSaved;
+      $("instrHint").textContent = instrSaved ? "· personalizado" : "· rol general";
+      $("instrState").textContent = "Guardado · se usa desde la próxima respuesta";
+    } catch (e) {
+      $("instrState").textContent = "No se guardó: " + e.message;
+    }
+  });
+
+  async function useEspacio(key) {
+    try {
+      await api("POST", "/espacios/activo", { key });
+      state.activo = key;
+      renderSidebar();
+      if (state.detail && state.detail.key === key) renderHead(state.detail);
+      const e = espacio(key);
+      toast("La IA ahora responde con " + (e ? e.nombre : "este espacio"));
+    } catch (e) {
+      toast("No pude cambiarlo: " + e.message);
+    }
+  }
+  $("useBtn").addEventListener("click", () => state.detail && useEspacio(state.detail.key));
+
+  // Menú "más"
+  function toggleMenu(btn, menu, open) {
+    const show = open ?? menu.hidden;
+    menu.hidden = !show;
+    btn.setAttribute("aria-expanded", String(show));
+    if (show) { const first = menu.querySelector("button"); if (first) first.focus(); }
+  }
+  $("moreBtn").addEventListener("click", () => toggleMenu($("moreBtn"), $("moreMenu")));
+  $("openFolderBtn").addEventListener("click", async () => {
+    toggleMenu($("moreBtn"), $("moreMenu"), false);
+    if (state.detail) await api("POST", "/espacios/" + enc(state.detail.key) + "/abrir").catch(() => {});
+  });
+  $("deleteBtn").addEventListener("click", async () => {
+    toggleMenu($("moreBtn"), $("moreMenu"), false);
+    const d = state.detail;
+    if (!d) return;
+    const proyecto = d.tipo === "proyecto";
+    const ok = await confirmDialog(
+      proyecto ? "¿Eliminar " + d.nombre + "?" : "¿Vaciar Solo contexto?",
+      proyecto
+        ? "La carpeta del proyecto, con sus " + d.count + " documento" + (d.count === 1 ? "" : "s") + " y sus instrucciones, se mueve a la Papelera. Puedes recuperarla desde ahí."
+        : "Sus " + d.count + " documento" + (d.count === 1 ? "" : "s") + " se mueven a la Papelera. Tus proyectos no se tocan.",
+      proyecto ? "Eliminar" : "Vaciar",
+    );
+    if (!ok) return;
+    try {
+      await api("DELETE", "/espacios/" + enc(d.key));
+      toast(proyecto ? d.nombre + " está en la Papelera" : "Solo contexto vacío");
+      if (proyecto) state.view = "contexto";
+    } catch (e) {
+      toast("No se pudo: " + e.message);
+    }
+    await loadEspacios();
+    setView(state.view);
+  });
+
+  function confirmDialog(title, text, yes) {
+    return new Promise((resolve) => {
+      const dlg = $("confirmDialog");
+      $("confirmTitle").textContent = title;
+      $("confirmText").textContent = text;
+      $("confirmYes").textContent = yes;
+      const done = (v) => { dlg.close(); resolve(v); };
+      $("confirmYes").onclick = () => done(true);
+      $("confirmNo").onclick = () => done(false);
+      dlg.oncancel = () => resolve(false);
+      dlg.showModal();
+      $("confirmNo").focus();
+    });
+  }
+
+  // ---------- Nuevo proyecto ----------
+  let afterCreate = null;
+  function openNewDialog(then) {
+    afterCreate = typeof then === "function" ? then : null;
+    $("newName").value = "";
+    $("newError").hidden = true;
+    $("newUse").checked = true;
+    $("newDialog").showModal();
+    $("newName").focus();
+  }
+  $("newProjectSide").addEventListener("click", openNewDialog);
+  $("newCancel").addEventListener("click", () => $("newDialog").close());
+  $("newForm").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const nombre = $("newName").value.trim();
+    if (!nombre) { $("newError").textContent = "Ponle un nombre."; $("newError").hidden = false; return; }
+    try {
+      const { key } = await api("POST", "/espacios", { nombre, activar: $("newUse").checked });
+      $("newDialog").close();
+      await loadEspacios();
+      setView(key);
+      if (afterCreate) afterCreate(key);
+    } catch (e) {
+      $("newError").textContent = e.message;
+      $("newError").hidden = false;
+    }
+  });
+
+  // ---------- Composer ----------
+  function renderDest() {
+    const key = isSpaceView() ? state.view : state.activo;
+    const e = espacio(key) || { tipo: "contexto", nombre: "Solo contexto" };
+    const proyecto = e.tipo === "proyecto";
+    $("destIcon").innerHTML = ICON(proyecto ? "folder" : "bolt");
+    $("destKind").textContent = proyecto ? "Proyecto ·" : "";
+    $("destName").textContent = e.nombre;
+    $("dropDest").textContent = e.nombre;
+  }
+
+  function renderDestMenu() {
+    const menu = $("destMenu");
+    const current = isSpaceView() ? state.view : state.activo;
+    let html = '<div class="group">Guardar en</div>';
+    const item = (key, icon, name, sub) =>
+      '<button type="button" role="menuitemradio" aria-checked="' + (key === current) + '" data-dest="' + esc(key) + '">' + ICON(icon)
+      + '<span><span>' + esc(name) + "</span>" + (sub ? '<span class="sub">' + esc(sub) + "</span>" : "") + "</span></button>";
+    html += item("contexto", "bolt", "Solo contexto", "Rápido, para estudiar algo puntual");
+    const projects = state.espacios.filter((e) => e.tipo === "proyecto");
+    if (projects.length) html += '<hr><div class="group">Proyectos</div>';
+    for (const p of projects) html += item(p.key, "folder", p.nombre, p.count + " doc" + (p.count === 1 ? "" : "s"));
+    html += '<hr><button type="button" role="menuitem" data-dest="__new">' + ICON("plus") + "<span>Nuevo proyecto…</span></button>";
+    menu.innerHTML = html;
+  }
+  $("destBtn").addEventListener("click", () => { renderDestMenu(); toggleMenu($("destBtn"), $("destMenu")); });
+  $("destMenu").addEventListener("click", (ev) => {
+    const b = ev.target.closest("[data-dest]");
+    if (!b) return;
+    toggleMenu($("destBtn"), $("destMenu"), false);
+    if (b.dataset.dest === "__new") openNewDialog();
+    else setView(b.dataset.dest);
+  });
+
+  document.addEventListener("keydown", (ev) => {
+    if (ev.key !== "Escape") return;
+    if (!$("destMenu").hidden) { toggleMenu($("destBtn"), $("destMenu"), false); $("destBtn").focus(); }
+    if (!$("moreMenu").hidden) { toggleMenu($("moreBtn"), $("moreMenu"), false); $("moreBtn").focus(); }
+    document.body.classList.remove("drawer-open");
+  });
+  document.addEventListener("click", (ev) => {
+    for (const [btn, menu] of [["destBtn", "destMenu"], ["moreBtn", "moreMenu"]]) {
+      if (!$(menu).hidden && !ev.target.closest("#" + menu) && !ev.target.closest("#" + btn)) toggleMenu($(btn), $(menu), false);
+    }
+  });
+
+  function renderPending() {
+    const box = $("pending");
+    box.innerHTML = "";
+    state.pending.forEach((f, i) => {
+      const ok = EXTS.has(extOf(f.name));
+      const chip = document.createElement("span");
+      chip.className = "chip" + (ok ? "" : " bad");
+      chip.title = ok ? f.name : "Formato no soportado: " + f.name;
+      chip.innerHTML = extBadge(f.name) + '<span class="n"></span><button type="button" aria-label="Quitar">' + ICON("x") + "</button>";
+      chip.querySelector(".n").textContent = f.name;
+      chip.querySelector("button").addEventListener("click", () => { state.pending.splice(i, 1); renderPending(); });
+      box.appendChild(chip);
+    });
+    updateSend();
+  }
+  function addPending(files) {
+    for (const f of files) {
+      if (!state.pending.some((p) => p.name === f.name && p.size === f.size)) state.pending.push(f);
+    }
+    renderPending();
+    $("texto").focus();
+  }
+  function updateSend() {
+    const valid = state.pending.some((f) => EXTS.has(extOf(f.name)));
+    $("sendBtn").disabled = sending || !(valid || $("texto").value.trim());
+  }
+  function autosize() {
+    const t = $("texto");
+    t.style.height = "auto";
+    t.style.height = Math.min(t.scrollHeight, 180) + "px";
+  }
+  $("texto").addEventListener("input", () => { autosize(); updateSend(); });
+  $("texto").addEventListener("keydown", (ev) => {
+    if (ev.key === "Enter" && (ev.metaKey || ev.ctrlKey)) { ev.preventDefault(); $("composer").requestSubmit(); }
+  });
+  // Pegar archivos (por ejemplo, copiados en el Finder) también los adjunta.
+  $("texto").addEventListener("paste", (ev) => {
+    const files = [...(ev.clipboardData?.files || [])];
+    if (files.length) { ev.preventDefault(); addPending(files); }
+  });
+  $("attachBtn").addEventListener("click", () => $("fileInput").click());
+  $("fileInput").addEventListener("change", () => { addPending([...$("fileInput").files]); $("fileInput").value = ""; });
+
+  let sending = false;
+  $("composer").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    if (sending || !isSpaceView()) return;
+    const key = state.view;
+    const files = state.pending.filter((f) => EXTS.has(extOf(f.name)));
+    const skipped = state.pending.length - files.length;
+    const texto = $("texto").value.trim();
+    if (!files.length && !texto) return;
+    const form = new FormData();
+    for (const f of files) form.append("files", f, f.name);
+    if (texto) form.append("texto", texto);
+
+    sending = true;
+    $("sendBtn").classList.add("busy");
+    $("sendBtn").innerHTML = ICON("spin");
+    updateSend();
+    try {
+      const res = await api("POST", "/espacios/" + enc(key) + "/agregar", form);
+      state.pending = [];
+      $("texto").value = "";
+      autosize();
+      renderPending();
+      const n = res.added.length;
+      const e = espacio(key);
+      let msg = n ? n + (n === 1 ? " agregado" : " agregados") + " a " + (e ? e.nombre : "este espacio") : "No se agregó nada";
+      if (res.errors.length || skipped) msg += " · " + (res.errors[0] || skipped + " con formato no soportado");
+      const action = n && state.activo !== key ? { label: "Usar en la llamada", run: () => useEspacio(key) } : null;
+      toast(msg, action);
+    } catch (e) {
+      toast("No se pudo agregar: " + e.message);
+    } finally {
+      sending = false;
+      $("sendBtn").classList.remove("busy");
+      $("sendBtn").innerHTML = ICON("up");
+      updateSend();
+      await refresh();
+    }
+  });
+
+  // Arrastrar archivos a la ventana
+  let dragDepth = 0;
+  const hasFiles = (ev) => [...(ev.dataTransfer?.types || [])].includes("Files");
+  window.addEventListener("dragenter", (ev) => {
+    if (!hasFiles(ev)) return;
+    ev.preventDefault();
+    if (state.view === "ajustes") return;
+    if (dragDepth++ === 0) { renderDest(); $("drop").hidden = false; }
+  });
+  window.addEventListener("dragover", (ev) => { if (hasFiles(ev)) ev.preventDefault(); });
+  window.addEventListener("dragleave", () => { if (--dragDepth <= 0) { dragDepth = 0; $("drop").hidden = true; } });
+  window.addEventListener("drop", (ev) => {
+    if (!hasFiles(ev)) return;
+    ev.preventDefault();
+    if (state.view === "ajustes") return;
+    dragDepth = 0;
+    $("drop").hidden = true;
+    if (!isSpaceView()) setView(state.activo);
+    addPending([...ev.dataTransfer.files]);
+  });
+
+  async function refresh() {
+    await loadEspacios().catch(() => {});
+    if (isSpaceView()) await loadDetail(state.view, true);
+  }
+
+  // ---------- Ajustes ----------
+  const PROVIDERS = {
+    gemini: { name: "Gemini", url: "https://aistudio.google.com/apikey", where: "Google AI Studio" },
+    anthropic: { name: "Claude", url: "https://console.anthropic.com/settings/keys", where: "la consola de Anthropic" },
+    openai: { name: "OpenAI", url: "https://platform.openai.com/api-keys", where: "la plataforma de OpenAI" },
+    openrouter: { name: "OpenRouter", url: "https://openrouter.ai/keys", where: "openrouter.ai/keys" },
+  };
+  const KEY_SOURCE = { llavero: "Guardada en el Llavero de macOS", entorno: "Tomada de una variable de entorno", config: "Guardada en config.json" };
+  const ALL_CALL_APPS = ["us.zoom.xos", "com.hnc.Discord", "net.whatsapp.WhatsApp", "com.microsoft.teams2", "com.apple.FaceTime", "com.tinyspeck.slackmacgap", "ru.keepcoder.Telegram"];
+  const aj = { data: null, prov: "gemini", editingKey: false, modelsFor: null, modo: "apps", apps: new Set(), appsLoaded: null, mics: null };
+
+  async function loadAjustes() {
+    aj.data = await fetch("/ajustes").then((r) => r.json());
+    const ia = aj.data.ia;
+    const ready = ia.provider && ia.model && ia.keys[ia.provider];
+    $("setupBanner").hidden = Boolean(ready);
+    $("setupText").textContent = !ia.keys[ia.provider || "gemini"] ? "Falta tu API key para que la IA pueda responder." : "Falta elegir el modelo de IA.";
+    $("navAjMeta").innerHTML = ready ? "" : '<span class="in-use" style="background:var(--warn);box-shadow:none;display:inline-block"></span>';
+    renderIaPill();
+    renderAudioPill();
+  }
+
+  function renderIaPill() {
+    const ia = aj.data.ia;
+    const ready = ia.provider && ia.model && ia.keys[ia.provider];
+    $("iaPill").className = "pill " + (ready ? "ok" : "bad");
+    $("iaPill").textContent = ready ? PROVIDERS[ia.provider].name + " · " + ia.model : "Sin configurar";
+  }
+  function audioSummary(sys, device) {
+    const parts = [];
+    if (sys === "todo") parts.push("todo el Mac");
+    else if (sys) {
+      const ids = sys.split(",");
+      const same = ids.length === ALL_CALL_APPS.length && ALL_CALL_APPS.every((a) => ids.includes(a));
+      parts.push(same ? "apps de llamada" : ids.length === 1 ? appName(ids[0]) : ids.length + " apps");
+    }
+    if (device && device !== "ninguno") parts.push("tu micrófono");
+    return parts.join(" + ") || "nada";
+  }
+  function appName(id) {
+    const all = aj.appsLoaded ? [...aj.appsLoaded.llamadas, ...aj.appsLoaded.otras] : [];
+    const f = all.find((a) => a.id === id);
+    return f ? f.nombre.replace(/ \(.*\)$/, "") : id;
+  }
+  function renderAudioPill() {
+    const a = aj.data.audio;
+    $("audioPill").className = "pill ok";
+    $("audioPill").textContent = "Escucho: " + audioSummary(a.systemAudio, a.device);
+  }
+
+  async function openAjustes() {
+    try { await loadAjustes(); } catch { return; }
+    // IA
+    aj.prov = aj.data.ia.provider || "gemini";
+    aj.editingKey = false;
+    aj.modelsFor = null;
+    renderProvider();
+    renderPac(aj.data.paciencia || "normal");
+    renderEst(aj.data.estilo || "guion");
+    // Audio
+    const sys = aj.data.audio.systemAudio;
+    aj.modo = !sys ? (aj.data.mac ? "persona" : "persona") : sys === "todo" ? "todo" : "apps";
+    aj.apps = new Set(sys && sys !== "todo" ? sys.split(",") : ALL_CALL_APPS);
+    if (!aj.data.mac) { $("modoSeg").hidden = true; $("appsField").hidden = true; }
+    renderModo();
+    $("audioState").textContent = "";
+    $("audioState").className = "st";
+    loadApps();
+    loadMics();
+  }
+
+  // --- IA ---
+  function renderProvider() {
+    const ia = aj.data.ia;
+    $("provSeg").querySelectorAll("button").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.p === aj.prov)));
+    const src = ia.keys[aj.prov];
+    const p = PROVIDERS[aj.prov];
+    const showSaved = Boolean(src) && !aj.editingKey;
+    $("keySaved").hidden = !showSaved;
+    $("keyForm").hidden = showSaved;
+    $("keyCancel").hidden = !src;
+    $("keySavedText").textContent = src ? KEY_SOURCE[src] : "";
+    $("keyInput").placeholder = "Pega tu API key de " + p.name;
+    $("keyHelp").innerHTML = 'Consíguela en <a href="' + p.url + '" target="_blank" rel="noopener">' + p.where + "</a>. "
+      + (aj.data.mac ? "Se guarda en el Llavero de macOS, nunca en un archivo." : "Se guarda en tu config.json.");
+    $("keyError").hidden = true;
+    if (src) loadModels();
+    else {
+      $("modelSelect").innerHTML = "<option>Primero guarda la API key</option>";
+      $("modelSelect").disabled = true;
+      $("modelUse").disabled = true;
+      setModelState("", "");
+    }
+  }
+  function setModelState(text, cls) {
+    $("modelState").textContent = text || "El recomendado es el más rápido para responder en vivo.";
+    $("modelState").className = "help st " + (cls || "");
+  }
+  function fillModels(models, recommended) {
+    const ia = aj.data.ia;
+    const current = ia.provider === aj.prov && models.includes(ia.model) ? ia.model : recommended || models[0];
+    $("modelSelect").innerHTML = models.map((m) => '<option value="' + esc(m) + '"' + (m === current ? " selected" : "") + ">" + esc(m) + (m === recommended ? " · recomendado" : "") + (ia.provider === aj.prov && m === ia.model ? " · en uso" : "") + "</option>").join("");
+    $("modelSelect").disabled = !models.length;
+    updateModelBtn();
+  }
+  function updateModelBtn() {
+    const ia = aj.data.ia;
+    const inUse = ia.provider === aj.prov && $("modelSelect").value === ia.model;
+    $("modelUse").disabled = $("modelSelect").disabled || inUse;
+    $("modelUse").textContent = inUse ? "En uso" : "Probar y usar";
+  }
+  async function loadModels() {
+    const prov = aj.prov;
+    if (aj.modelsFor === prov) return;
+    $("modelSelect").innerHTML = "<option>Cargando modelos…</option>";
+    $("modelSelect").disabled = true;
+    $("modelUse").disabled = true;
+    try {
+      const d = await fetch("/ajustes/modelos?provider=" + prov).then(async (r) => { const j = await r.json(); if (!r.ok) throw new Error(j.error); return j; });
+      if (prov !== aj.prov) return;
+      aj.modelsFor = prov;
+      fillModels(d.models, d.recommended);
+      setModelState("", "");
+    } catch (e) {
+      if (prov !== aj.prov) return;
+      $("modelSelect").innerHTML = "<option>No pude cargar los modelos</option>";
+      setModelState(e.message, "err");
+    }
+  }
+  $("provSeg").addEventListener("click", (ev) => {
+    const b = ev.target.closest("[data-p]");
+    if (!b || b.dataset.p === aj.prov) return;
+    aj.prov = b.dataset.p;
+    aj.editingKey = false;
+    aj.modelsFor = null;
+    renderProvider();
+  });
+  $("keyChange").addEventListener("click", () => { aj.editingKey = true; renderProvider(); $("keyInput").focus(); });
+  $("keyCancel").addEventListener("click", () => { aj.editingKey = false; $("keyInput").value = ""; renderProvider(); });
+  $("keyForm").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const key = $("keyInput").value.trim();
+    if (!key) return;
+    $("keySave").disabled = true;
+    $("keySave").textContent = "Comprobando…";
+    $("keyError").hidden = true;
+    try {
+      const d = await api("POST", "/ajustes/apikey", { provider: aj.prov, key });
+      $("keyInput").value = "";
+      aj.editingKey = false;
+      aj.data.ia.keys[aj.prov] = aj.data.mac ? "llavero" : "config";
+      aj.modelsFor = aj.prov;
+      renderProvider();
+      fillModels(d.models, d.recommended);
+      setModelState("Key guardada. Elige el modelo y pruébalo.", "good");
+      loadAjustes().catch(() => {});
+    } catch (e) {
+      $("keyError").textContent = e.message;
+      $("keyError").hidden = false;
+    } finally {
+      $("keySave").disabled = false;
+      $("keySave").textContent = "Guardar";
+    }
+  });
+  $("modelSelect").addEventListener("change", () => { updateModelBtn(); setModelState("", ""); });
+  $("modelUse").addEventListener("click", async () => {
+    const model = $("modelSelect").value;
+    $("modelUse").disabled = true;
+    $("modelUse").textContent = "Probando…";
+    setModelState("Le hago una pregunta corta a " + model + "…", "");
+    try {
+      const d = await api("POST", "/ajustes/ia", { provider: aj.prov, model });
+      aj.data.ia.provider = aj.prov;
+      aj.data.ia.model = model;
+      setModelState("Respondió en " + (d.ms / 1000).toFixed(1) + " s. Ya está en uso.", "good");
+      fillModels([...$("modelSelect").options].map((o) => o.value), [...$("modelSelect").options].find((o) => o.textContent.includes("recomendado"))?.value);
+      await loadAjustes();
+    } catch (e) {
+      setModelState(e.message, "err");
+      updateModelBtn();
+    }
+  });
+
+  // --- Estilo ---
+  const EST_HELP = {
+    guion: "Lo que dirías tú, hablado y con tus palabras: frases cortas, sin listas ni frases de libro.",
+    ideas: "Solo 2 o 3 pistas cortas para que lo digas a tu manera mirando de reojo. Es lo que menos parece leído.",
+  };
+  function renderEst(v) {
+    $("estSeg").querySelectorAll("button").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.est === v)));
+    $("estHelp").textContent = EST_HELP[v];
+    $("estHelp").className = "help st";
+  }
+  $("estSeg").addEventListener("click", async (ev) => {
+    const b = ev.target.closest("[data-est]");
+    if (!b) return;
+    renderEst(b.dataset.est);
+    try {
+      await api("POST", "/ajustes/estilo", { estilo: b.dataset.est });
+      aj.data.estilo = b.dataset.est;
+    } catch (e) {
+      $("estHelp").textContent = e.message;
+      $("estHelp").className = "help st err";
+    }
+  });
+
+  // --- Paciencia ---
+  const PAC_HELP = {
+    rapida: "Responde apenas hay una pausa. Para gente que pregunta de corrido.",
+    normal: "Si la pregunta termina en «?» responde enseguida; si queda colgando («…de», «…que») espera unos segundos más.",
+    paciente: "Para quien pregunta pensando, con pausas largas. Si igual se adelanta, une los pedazos y corrige la respuesta.",
+  };
+  function renderPac(v) {
+    $("pacSeg").querySelectorAll("button").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.pac === v)));
+    $("pacHelp").textContent = PAC_HELP[v];
+    $("pacHelp").className = "help st";
+  }
+  $("pacSeg").addEventListener("click", async (ev) => {
+    const b = ev.target.closest("[data-pac]");
+    if (!b) return;
+    renderPac(b.dataset.pac);
+    try {
+      await api("POST", "/ajustes/paciencia", { paciencia: b.dataset.pac });
+      aj.data.paciencia = b.dataset.pac;
+    } catch (e) {
+      $("pacHelp").textContent = e.message;
+      $("pacHelp").className = "help st err";
+    }
+  });
+
+  // --- Audio ---
+  const MODO_HELP = {
+    apps: "Escucho solo esas apps: la música o un video en otra app no se cuelan. Si la abres después, me engancho solo.",
+    todo: "Escucho todo lo que suena en el Mac, venga de donde venga.",
+    persona: "Sin app: solo escucho tu micrófono, que capta a los dos.",
+  };
+  function renderModo() {
+    $("modoSeg").querySelectorAll("button").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.m === aj.modo)));
+    $("modoHelp").textContent = MODO_HELP[aj.modo];
+    $("appsField").hidden = aj.modo !== "apps" || !aj.data.mac;
+    renderMicOptions();
+  }
+  $("modoSeg").addEventListener("click", (ev) => {
+    const b = ev.target.closest("[data-m]");
+    if (!b) return;
+    aj.modo = b.dataset.m;
+    renderModo();
+    markAudioDirty();
+  });
+  function appRow(a, sub) {
+    return '<label class="app-row"><input type="checkbox" value="' + esc(a.id) + '"' + (aj.apps.has(a.id) ? " checked" : "") + '><span class="n">' + esc(a.nombre.replace(/ \(.*\)$/, "")) + "</span>"
+      + (a.abierta || sub ? '<span class="open">abierta</span>' : "") + "</label>";
+  }
+  async function loadApps() {
+    $("appList").innerHTML = '<div class="help">Buscando apps…</div>';
+    try {
+      aj.appsLoaded = await fetch("/ajustes/apps").then((r) => r.json());
+    } catch {
+      $("appList").innerHTML = '<div class="help">No pude listar las apps.</div>';
+      return;
+    }
+    renderApps();
+    renderAudioPill();
+  }
+  function renderApps() {
+    const { llamadas, otras } = aj.appsLoaded;
+    $("appList").innerHTML = llamadas.map((a) => appRow(a)).join("");
+    // Apps elegidas antes que no están en la lista conocida ni abiertas.
+    const known = new Set([...llamadas, ...otras].map((a) => a.id));
+    const extra = [...aj.apps].filter((id) => !known.has(id)).map((id) => ({ id, nombre: id }));
+    const others = [...extra, ...otras];
+    $("otherList").innerHTML = others.length ? others.map((a) => appRow(a, otras.includes(a))).join("") : '<div class="help">No hay otras apps abiertas.</div>';
+    $("moreApps").open = others.some((a) => aj.apps.has(a.id));
+  }
+  $("appsRefresh").addEventListener("click", loadApps);
+  $("appsField").addEventListener("change", (ev) => {
+    const cb = ev.target.closest('input[type="checkbox"]');
+    if (!cb) return;
+    if (cb.checked) aj.apps.add(cb.value); else aj.apps.delete(cb.value);
+    markAudioDirty();
+  });
+
+  async function loadMics() {
+    try {
+      const d = await fetch("/ajustes/microfonos").then(async (r) => { const j = await r.json(); if (!r.ok) throw new Error(j.error); return j; });
+      aj.mics = d.microfonos;
+    } catch (e) {
+      aj.mics = [];
+      $("micHelp").textContent = e.message;
+    }
+    renderMicOptions();
+  }
+  function renderMicOptions() {
+    if (!aj.mics) return;
+    const sel = $("micSelect");
+    const current = sel.dataset.touched ? sel.value : aj.data.audio.device || "";
+    const opts = aj.mics.map((m) => ({ v: m, t: m }));
+    if (current && current !== "ninguno" && !aj.mics.includes(current)) opts.unshift({ v: current, t: current + " (no conectado)" });
+    if (aj.modo !== "persona") opts.push({ v: "ninguno", t: "No usar micrófono" });
+    if (!current) opts.unshift({ v: "", t: "Elige un micrófono" });
+    sel.innerHTML = opts.map((o) => '<option value="' + esc(o.v) + '"' + (o.v === current ? " selected" : "") + ">" + esc(o.t) + "</option>").join("");
+    if (aj.modo === "persona" && sel.value === "ninguno") sel.value = aj.mics[0] || "";
+  }
+  $("micSelect").addEventListener("change", () => { $("micSelect").dataset.touched = "1"; markAudioDirty(); });
+  function markAudioDirty() {
+    $("audioState").textContent = "Sin aplicar";
+    $("audioState").className = "st";
+  }
+  $("audioSave").addEventListener("click", async () => {
+    if (aj.modo === "apps" && !aj.apps.size) {
+      $("audioState").textContent = "Marca al menos una app.";
+      $("audioState").className = "st err";
+      return;
+    }
+    $("audioSave").disabled = true;
+    $("audioState").textContent = "Aplicando…";
+    $("audioState").className = "st";
+    try {
+      await api("POST", "/ajustes/audio", { modo: aj.modo, apps: [...aj.apps], device: $("micSelect").value });
+      delete $("micSelect").dataset.touched;
+      await loadAjustes();
+      $("audioState").textContent = "Listo. Escucho: " + audioSummary(aj.data.audio.systemAudio, aj.data.audio.device) + ".";
+      $("audioState").className = "st good";
+    } catch (e) {
+      $("audioState").textContent = e.message;
+      $("audioState").className = "st err";
+    } finally {
+      $("audioSave").disabled = false;
+    }
+  });
+
+  // ---------- En vivo (transcripción y respuestas) ----------
+  const answers = $("answers");
+  const transcript = $("transcript");
+  const EMPTY_LIVE = '<div class="live-empty"><h2>Te escucho.</h2><p>Cuando alguien te haga una pregunta, aquí aparecen las palabras exactas para responder.</p></div>';
+  answers.innerHTML = EMPTY_LIVE;
+  let current = null;
+  let buffer = "";
+
+  function inline(s) {
+    return s
+      .replace(/`([^`]+)`/g, "<code>$1</code>")
+      .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+      .replace(/^⚠️(.*)$/, '<span class="warn">⚠️$1</span>');
+  }
+  // Markdown mínimo: bloques de código, viñetas, párrafos, negritas.
+  function md(src) {
+    const parts = src.split(/```[\w+-]*\n?/);
+    return parts.map((part, i) => {
+      if (i % 2 === 1) return "<pre><code>" + esc(part.replace(/\n$/, "")) + "</code></pre>";
+      return esc(part).split(/\n{2,}/).map((block) => {
+        const lines = block.split("\n").filter((l) => l.trim());
+        if (!lines.length) return "";
+        if (lines.every((l) => /^\s*[-*•]\s/.test(l))) {
+          return "<ul>" + lines.map((l) => "<li>" + inline(l.replace(/^\s*[-*•]\s/, "")) + "</li>").join("") + "</ul>";
+        }
+        return "<p>" + lines.map(inline).join("<br>") + "</p>";
+      }).join("");
+    }).join("");
+  }
+
+  // La tarjeta se crea oculta y solo aparece cuando hay una respuesta real:
+  // si la IA contesta "…" (no había nada que responder) no se muestra nada.
+  let lastAnswerEl = null;
+  function startAnswer(question, replace) {
+    // La otra persona siguió con la misma pregunta: se reescribe la última respuesta.
+    if (replace && lastAnswerEl && lastAnswerEl.isConnected) {
+      current = lastAnswerEl;
+      current.classList.remove("err");
+      current.querySelector(".q").textContent = question ? "“" + question + "”" : "";
+      current.querySelector(".a").innerHTML = "";
+      buffer = "";
+      return;
+    }
+    current = document.createElement("div");
+    lastAnswerEl = current;
+    current.className = "answer";
+    current.hidden = true;
+    current.innerHTML = '<div class="q"></div><div class="a"></div>';
+    current.querySelector(".q").textContent = question ? "“" + question + "”" : "";
+    answers.prepend(current);
+    buffer = "";
+  }
+  const isSilence = (text) => /^[.…\s]*$/.test(text);
+  function reveal() {
+    if (!current.hidden) return;
+    const empty = answers.querySelector(".live-empty");
+    if (empty) empty.remove();
+    answers.querySelectorAll(".answer:not(.old)").forEach((c) => { if (c !== current) c.classList.add("old"); });
+    current.hidden = false;
+    answers.querySelectorAll(".answer").forEach((c, i) => { if (i > 8) c.remove(); });
+  }
+  function render() {
+    if (!current) startAnswer("");
+    if (isSilence(buffer)) return;
+    reveal();
+    current.querySelector(".a").innerHTML = md(buffer);
+    answers.scrollTop = 0;
+  }
+  function finish() {
+    if (current && current.hidden) current.remove();
+    current = null;
+  }
+  function addTranscript(text, speaker) {
+    const empty = transcript.querySelector(".transcript-empty");
+    if (empty) empty.remove();
+    const line = document.createElement("div");
+    if (speaker) {
+      line.className = speaker;
+      const who = document.createElement("span");
+      who.className = "who";
+      who.textContent = speaker === "ellos" ? "ELLOS" : "TÚ";
+      line.appendChild(who);
+    }
+    line.appendChild(document.createTextNode(text));
+    transcript.appendChild(line);
+    while (transcript.children.length > 60) transcript.firstChild.remove();
+    transcript.scrollTop = transcript.scrollHeight;
+  }
+
+  let paused = false;
+  let connected = false;
+  function showState() {
+    document.body.classList.toggle("is-paused", paused);
+    for (const d of [$("dot"), $("navDot")]) {
+      d.classList.toggle("on", connected && !paused);
+      d.classList.toggle("paused", connected && paused);
+    }
+    const label = !connected ? "Sin conexión con el daemon" : paused ? "En pausa" : "Escuchando";
+    $("status").textContent = label;
+    $("navLiveMeta").textContent = !connected ? "sin conexión" : paused ? "pausa" : "";
+    $("pauseBtn").disabled = !connected;
+    $("resetBtn").disabled = !connected;
+    $("pauseBtn").classList.toggle("paused", paused);
+    $("pauseBtn").innerHTML = paused ? ICON("play") + '<span class="lbl">Reanudar</span>' : ICON("pause") + '<span class="lbl">Pausar</span>';
+    $("pauseBtn").setAttribute("aria-label", paused ? "Reanudar" : "Pausar");
+    $("pauseBtn").title = paused ? "Volver a escuchar" : "Dejar de escuchar (apaga el micrófono)";
+  }
+  $("pauseBtn").addEventListener("click", async () => {
+    $("pauseBtn").disabled = true;
+    try { paused = (await api("POST", "/pausa", { paused: !paused })).paused; } catch {}
+    showState();
+  });
+  $("resetBtn").addEventListener("click", async () => {
+    $("resetBtn").disabled = true;
+    try { await api("POST", "/reiniciar"); } catch {}
+    $("resetBtn").disabled = !connected;
+  });
+  // Mientras la otra persona sigue preguntando: aviso con la espera y "Responder ya".
+  function showTurn(d) {
+    const waiting = d.estado === "esperando";
+    $("pendingTurn").hidden = !waiting;
+    const bar = $("waitBar");
+    bar.style.transition = "none";
+    bar.style.width = "0";
+    if (waiting && d.ms) {
+      void bar.offsetWidth;
+      bar.style.transition = "width " + d.ms + "ms linear";
+      bar.style.width = "100%";
+    }
+  }
+  $("answerNowBtn").addEventListener("click", async () => {
+    try { await api("POST", "/responder"); } catch {}
+  });
+
+  function clearConversation() {
+    answers.innerHTML = EMPTY_LIVE;
+    transcript.innerHTML = '<div class="transcript-empty">Lo que se diga en la llamada aparece aquí.</div>';
+    current = null;
+    buffer = "";
+    toast("Conversación nueva · documentos intactos");
+  }
+
+  function connect() {
+    const es = new EventSource("/events");
+    es.onopen = () => {
+      connected = true;
+      showState();
+      fetch("/estado").then((r) => r.json()).then((d) => { paused = d.paused; showState(); }).catch(() => {});
+      refresh();
+      loadAjustes().catch(() => {});
+    };
+    es.onerror = () => { connected = false; showState(); };
+    es.onmessage = (ev) => {
+      let data;
+      try { data = JSON.parse(ev.data); } catch { return; }
+      if (data.type === "estado") { paused = data.paused; showState(); }
+      else if (data.type === "espacios") refresh();
+      else if (data.type === "ajustes") loadAjustes().catch(() => {});
+      else if (data.type === "reinicio") clearConversation();
+      else if (data.type === "transcript") addTranscript(data.content, data.speaker);
+      else if (data.type === "ai-start") startAnswer(data.content, data.replace);
+      else if (data.type === "turno") showTurn(data);
+      else if (data.type === "ai-chunk") { buffer += data.content; render(); }
+      else if (data.type === "ai-done") finish();
+      else if (data.type === "error") {
+        if (current && current.hidden) current.remove();
+        startAnswer("");
+        reveal();
+        current.classList.add("err");
+        current.querySelector(".a").textContent = "✕ " + data.content;
+        current = null;
+      }
+    };
+  }
+
+  showState();
+  loadEspacios().then(() => setView(state.view)).catch(() => setView("vivo"));
+  connect();
+</script>
+</body>
+</html>

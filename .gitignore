@@ -1,0 +1,10 @@
+node_modules
+.env
+dist/
+screenshots
+target/
+bin/
+secrets/
+*.tgz
+*.AppImage
+*linux-x64

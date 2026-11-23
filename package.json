@@ -1,0 +1,63 @@
+{
+  "name": "freely",
+  "version": "1.0.4",
+  "description": "Copiloto de IA para llamadas en vivo en Mac, en español: transcribe con Whisper local y responde con tus documentos. Basado en Freely.",
+  "main": "dist/index.js",
+  "files": [
+    "dist",
+    "panel"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/rayyan-komusf/freely-mac-es.git"
+  },
+  "bugs": {
+    "url": "https://github.com/rayyan-komusf/freely-mac-es/issues"
+  },
+  "homepage": "https://github.com/rayyan-komusf/freely-mac-es#readme",
+  "scripts": {
+    "build": "tsc",
+    "start": "ts-node src/index.ts",
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "test-sse": "tsx src/index.ts test-sse",
+    "ask": "tsx src/index.ts ask",
+    "screenshot": "tsx src/index.ts screenshot",
+    "daemon": "tsx src/index.ts daemon",
+    "dev": "tsx src/index.ts"
+  },
+  "bin": {
+    "freely": "dist/index.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.106.0",
+    "@clack/prompts": "^1.6.0",
+    "@google/generative-ai": "^0.24.1",
+    "@hono/node-server": "^2.0.6",
+    "@tauri-apps/cli": "^2.11.3",
+    "chalk": "^5.6.2",
+    "commander": "^15.0.0",
+    "dotenv": "^17.4.2",
+    "hono": "^4.12.27",
+    "ink": "^7.1.0",
+    "ink-spinner": "^5.0.0",
+    "ink-text-input": "^6.0.0",
+    "marked": "^15.0.12",
+    "openai": "^6.45.0",
+    "pdf-parse-debugging-disabled": "^1.1.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.0.0",
+    "@types/pdf-parse": "^1.1.5",
+    "@types/react": "^19.2.17",
+    "ts-node": "^10.9.2",
+    "tsx": "^4.22.4",
+    "typescript": "^6.0.3"
+  }
+}
