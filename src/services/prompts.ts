@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { espacioNombre, formatDocsForPrompt, getActiveEspacio, loadContextDocs, readInstructions } from "./contexto.js";
 import type { Espacio } from "./contexto.js";
 import { loadConfigSync } from "./config.js";
+import { readEstudio } from "./estudio.js";
 
 // Si existe, reemplaza el rol por defecto del modo conversación
 // (por ejemplo, para una llamada de ventas en vez de una entrevista).
@@ -16,7 +17,9 @@ const TRUTH_RULES = `NUNCA inventes nada sobre mi proyecto o mi trabajo. Un dato
 - Si piden un ejemplo de mi proyecto, usa un hecho que esté escrito en los documentos (un porcentaje, un caso, un resultado), redondeado para decirlo en voz alta.`;
 
 // Lo que vale para cualquier estilo: cómo leer la transcripción y cuándo callar.
-const LIVE_RULES = `Cómo leer lo que te llega:
+const LIVE_RULES = `Velocidad: estoy en vivo y la otra persona espera; quiero tu respuesta en menos de dos segundos. No le des vueltas ni razones de más: ve directo a la respuesta, que la primera frase ya me sirva para empezar a hablar. Si tienes notas de estudio, ahí ya está lo pensado: úsalas.
+
+Cómo leer lo que te llega:
 - La transcripción viene de un reconocedor de voz: puede tener palabras mal escritas o cortadas. Deduce la pregunta más probable y respóndela.
 - En el historial, "Ellos:" es la otra persona y "Yo:" soy yo. No repitas lo que yo ya dije; si ya respondí, sigue desde ahí.
 - Responde exactamente lo que preguntaron ahora. Si piden definir algo ("qué es un patrón"), defínelo; no vuelvas a lo que ya se habló.
@@ -116,7 +119,12 @@ export async function buildSystemPrompt(mode: PromptMode): Promise<string> {
     espacio.tipo === "proyecto"
       ? `Estos son los documentos del proyecto "${espacioNombre(espacio)}":`
       : "Estos son mis documentos de contexto:";
-  return `${intro}\n\n${docsBlock}\n\n===\n\n${role}`;
+  // Las notas de estudio (si siguen al día) van después de los documentos: el bloque entero queda estable y en caché.
+  const estudio = readEstudio(espacio, docs);
+  const notas = estudio?.alDia
+    ? `\n\nEstas son tus notas de estudio: las preparaste tú antes de la llamada, después de estudiar los documentos a fondo. Úsalas para responder al instante; si una nota y un documento no coinciden, manda el documento.\n\n<notas_de_estudio>\n${estudio.notas}\n</notas_de_estudio>`
+    : "";
+  return `${intro}\n\n${docsBlock}${notas}\n\n===\n\n${role}`;
 }
 
 export function screenshotQuestion(question?: string): string {

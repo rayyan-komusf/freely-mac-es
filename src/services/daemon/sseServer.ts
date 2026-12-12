@@ -26,6 +26,9 @@ import {
 } from '../contexto.js';
 import type { Espacio } from '../contexto.js';
 import { panelHtml } from './panel.js';
+import { estudiarEspacio, readEstudio } from '../estudio.js';
+import { prepareLive } from '../ai.js';
+import { buildSystemPrompt } from '../prompts.js';
 import { registerAjustes } from './ajustes.js';
 import { isPaused, pauseAudioCapture, resetConversation, resumeAudioCapture } from '../audio-capture.js';
 
@@ -35,11 +38,32 @@ export const app = new Hono();
 
 app.get('/', (c) => c.html(panelHtml()));
 
-registerAjustes(app, (data) => eventBus.emit('message', data));
+registerAjustes(app, (data) => {
+  eventBus.emit('message', data);
+  // Otro modelo o estilo de respuesta: el Claude que esperaba ya no sirve.
+  if ((data as { type?: string }).type === 'ajustes') prepararLlamada();
+});
+
+/** Deja a Claude (tu plan) encendido con el contexto de la llamada. No hace nada con otros proveedores. */
+export function prepararLlamada(): void {
+  buildSystemPrompt('conversacion')
+    .then((sp) => prepareLive(sp))
+    .catch((err) => console.warn(`[ia] no pude dejar a Claude listo: ${err instanceof Error ? err.message : err}`));
+}
+
+// Si alguien habla (empezó la llamada), Claude tiene que estar encendido antes de la primera pregunta.
+let lastPrep = 0;
+eventBus.on('message', (data: { type?: string }) => {
+  if (data?.type !== 'transcript' || Date.now() - lastPrep < 30_000) return;
+  lastPrep = Date.now();
+  prepararLlamada();
+});
 
 async function docsSummary(espacio: Espacio) {
   const docs = await loadContextDocs(espacio);
+  const estudio = readEstudio(espacio, docs);
   return {
+    estudio: estudio ? { notas: estudio.notas, alDia: estudio.alDia, fecha: estudio.fecha } : null,
     key: espacioKey(espacio),
     nombre: espacioNombre(espacio),
     tipo: espacio.tipo,
@@ -74,6 +98,8 @@ function espacioFrom(key: string): Espacio | null {
 
 function announceEspacios(): void {
   eventBus.emit('message', { type: 'espacios', activo: espacioKey(getActiveEspacio()) });
+  // Cambió el material o el espacio en uso: Claude se vuelve a dejar listo con el contexto nuevo.
+  prepararLlamada();
 }
 
 app.post('/espacios', async (c) => {
@@ -98,6 +124,27 @@ app.post('/espacios/activo', async (c) => {
   console.log(`[contexto] usando: ${espacioNombre(e)}`);
   announceEspacios();
   return c.json({ activo: espacioKey(e) });
+});
+
+// Estudiar: la IA lee todo el espacio a fondo y guarda notas; luego queda lista para la llamada.
+const estudiando = new Set<string>();
+app.post('/espacios/:key/estudiar', async (c) => {
+  if (!guard(c)) return c.json({ error: 'forbidden' }, 403);
+  const e = espacioFrom(c.req.param('key'));
+  if (!e) return c.json({ error: 'No existe ese espacio' }, 404);
+  const key = espacioKey(e);
+  if (estudiando.has(key)) return c.json({ error: 'Ya lo está estudiando' }, 409);
+  estudiando.add(key);
+  try {
+    const started = Date.now();
+    const estudio = await estudiarEspacio(e);
+    announceEspacios();
+    return c.json({ ok: true, segundos: Math.round((Date.now() - started) / 1000), estudio });
+  } catch (err) {
+    return c.json({ error: err instanceof Error ? err.message : String(err) }, 400);
+  } finally {
+    estudiando.delete(key);
+  }
 });
 
 app.get('/espacios/:key', async (c) => {
@@ -164,6 +211,7 @@ app.put('/espacios/:key/instrucciones', async (c) => {
   if (!e || e.tipo !== 'proyecto') return c.json({ error: 'Solo los proyectos tienen instrucciones' }, 404);
   const body = await c.req.json().catch(() => ({}));
   await writeInstructions(e, String(body.texto ?? ''));
+  prepararLlamada();
   return c.json({ ok: true });
 });
 
@@ -233,5 +281,6 @@ export function startSseServer() {
     hostname: '127.0.0.1',
   }, (info) => {
     console.log(`SSE server listening on port ${info.port}`);
+    prepararLlamada();
   });
 }

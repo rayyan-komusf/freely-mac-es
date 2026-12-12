@@ -8,7 +8,9 @@ const CONFIG_DIR = join(homedir(), ".config", "freely");
 const CONFIG_PATH = join(CONFIG_DIR, "config.json");
 const IS_MAC = process.platform === "darwin";
 
-export type Provider = "gemini" | "anthropic" | "openai" | "openrouter";
+/** "claude-code": sin API key, usa la sesión de Claude Code de esta Mac (tu suscripción). */
+export type Provider = "gemini" | "anthropic" | "openai" | "openrouter" | "claude-code";
+type KeyProvider = Exclude<Provider, "claude-code">;
 
 export interface AppConfig {
   /** Micrófono (tu voz). "ninguno" = no usar micrófono. */
@@ -147,14 +149,14 @@ export function audioSourceLabel(d: AudioSource): string {
 
 // --- API keys: Llavero de macOS > variable de entorno > config.json ---
 
-const KEYCHAIN_SERVICE: Record<Provider, string> = {
+const KEYCHAIN_SERVICE: Record<KeyProvider, string> = {
   gemini: "gemini-api-key",
   anthropic: "anthropic-api-key",
   openai: "openai-api-key",
   openrouter: "openrouter-api-key",
 };
 
-const ENV_VARS: Record<Provider, string[]> = {
+const ENV_VARS: Record<KeyProvider, string[]> = {
   gemini: ["GEMINI_API_KEY", "GOOGLE_API_KEY"],
   anthropic: ["ANTHROPIC_API_KEY"],
   openai: ["OPENAI_API_KEY"],
@@ -174,14 +176,36 @@ function readKeychain(service: string): string | undefined {
   }
 }
 
+// --- Claude Code (suscripción): no hay key, se usa el comando `claude` con su sesión ---
+
+/** Valor que hace de "key" para claude-code: solo indica que el comando existe. */
+export const CLAUDE_CODE_SESSION = "sesion-claude-code";
+
+/** Ruta del comando `claude`. El daemon puede arrancar con un PATH corto, así que se miran también los lugares habituales. */
+export function claudeCodeBin(): string | undefined {
+  const dirs = [
+    ...(process.env.PATH ?? "").split(":"),
+    join(homedir(), ".local", "bin"),
+    join(homedir(), ".claude", "local"),
+    "/opt/homebrew/bin",
+    "/usr/local/bin",
+  ];
+  for (const dir of dirs) {
+    if (dir && existsSync(join(dir, "claude"))) return join(dir, "claude");
+  }
+  return undefined;
+}
+
 /** De dónde sale la key de cada proveedor (sin devolver la key). */
-export function apiKeySource(provider: Provider, fromConfig?: string): "llavero" | "entorno" | "config" | null {
+export function apiKeySource(provider: Provider, fromConfig?: string): "llavero" | "entorno" | "config" | "suscripcion" | null {
+  if (provider === "claude-code") return claudeCodeBin() ? "suscripcion" : null;
   if (readKeychain(KEYCHAIN_SERVICE[provider])) return "llavero";
   if (ENV_VARS[provider].some((name) => process.env[name])) return "entorno";
   return fromConfig ? "config" : null;
 }
 
 export function getApiKey(provider: Provider, fromConfig?: string): string | undefined {
+  if (provider === "claude-code") return claudeCodeBin() ? CLAUDE_CODE_SESSION : undefined;
   const fromKeychain = readKeychain(KEYCHAIN_SERVICE[provider]);
   if (fromKeychain) return fromKeychain;
   for (const name of ENV_VARS[provider]) {
@@ -193,6 +217,7 @@ export function getApiKey(provider: Provider, fromConfig?: string): string | und
 /** Guarda la key: en Mac va al Llavero (por stdin, nunca como argumento);
  *  en otros sistemas, al config.json como hacía el original. */
 export async function storeApiKey(provider: Provider, apiKey: string): Promise<string> {
+  if (provider === "claude-code") throw new Error("Claude con tu plan no usa API key: usa la sesión de Claude Code.");
   if (IS_MAC) {
     if (!/^[\w.\-]+$/.test(apiKey)) throw new Error("La API key tiene caracteres inesperados.");
     const service = KEYCHAIN_SERVICE[provider];
@@ -310,12 +335,17 @@ export async function chooseProvider(): Promise<boolean> {
       { value: "anthropic", label: "Anthropic (Claude)" },
       { value: "openai", label: "OpenAI (GPT)" },
       { value: "openrouter", label: "OpenRouter (cualquier modelo con una sola key)" },
+      { value: "claude-code", label: "Claude con tu plan (sesión de Claude Code, sin API key)" },
     ],
   });
   if (isCancel(provider) || typeof provider !== "string") return false;
   const p = provider as Provider;
 
   let apiKey = getApiKey(p, config.apiKey);
+  if (p === "claude-code" && !apiKey) {
+    console.error("  No encuentro Claude Code en esta Mac. Instálalo y entra con `claude` → /login.");
+    return false;
+  }
   if (apiKey) {
     console.log(`  Uso la API key de ${p} que ya está guardada.`);
   } else {
@@ -335,6 +365,27 @@ export async function chooseProvider(): Promise<boolean> {
 
 export async function chooseModel(provider: Provider, apiKey: string): Promise<boolean> {
   const { select, text, isCancel } = await import("@clack/prompts");
+
+  if (provider === "claude-code") {
+    const { listModels, recommendedModel, testModel } = await import("./ai.js");
+    const models = await listModels(provider, apiKey);
+    const recommended = recommendedModel(provider, models)!;
+    const model = await select({
+      message: "Modelo de Claude:",
+      initialValue: recommended,
+      options: models.map((m) => ({ value: m, label: m === recommended ? `${m}  (recomendado: el más rápido para llamadas)` : m })),
+    });
+    if (isCancel(model) || typeof model !== "string") return false;
+    console.log(`  Probando ${model} con tu sesión de Claude Code…`);
+    const test = await testModel(provider, apiKey, model);
+    if (!test.ok) {
+      console.error(`  ✕ ${model} no respondió: ${test.error}\n`);
+      return false;
+    }
+    await saveConfig({ model });
+    console.log(`  Modelo: ${model} (respondió en ${(test.ms / 1000).toFixed(1)} s)\n`);
+    return true;
+  }
 
   if (provider === "gemini") {
     const { listGeminiModels, testGeminiModel } = await import("./ai.js");
@@ -422,6 +473,10 @@ export async function interactiveConfig(): Promise<void> {
         break;
       case "apikey": {
         const provider = config.provider ?? "gemini";
+        if (provider === "claude-code") {
+          console.log("  Claude con tu plan no usa API key: usa la sesión de Claude Code (`claude` → /login).\n");
+          break;
+        }
         const input = await password({
           message: `Pega tu nueva API key de ${provider}:`,
           validate: (v) => (!v ? "La API key es obligatoria" : undefined),

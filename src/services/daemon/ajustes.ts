@@ -17,7 +17,7 @@ import {
 import { listModels, recommendedModel, testModel } from '../ai.js';
 import { answerNow, reconfigureAudioCapture } from '../audio-capture.js';
 
-const PROVIDERS: Provider[] = ['gemini', 'anthropic', 'openai', 'openrouter'];
+const PROVIDERS: Provider[] = ['gemini', 'anthropic', 'openai', 'openrouter', 'claude-code'];
 const isProvider = (v: unknown): v is Provider => PROVIDERS.includes(v as Provider);
 // "Todas las apps de llamada" se guarda como lista; en el panel se elige app por app.
 const CALL_APP_IDS = ALL_CALL_APPS.split(',');

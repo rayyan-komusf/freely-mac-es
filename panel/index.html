@@ -186,6 +186,12 @@
   .instr-body { padding: 0 14px 14px; }
   .instr-body p { margin: 0 0 8px; font-size: 13px; color: var(--muted); }
   .instr-body textarea { width: 100%; min-height: 130px; resize: vertical; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--surface-2); font-size: 13px; line-height: 1.5; }
+  .study-st { margin: 6px 0 0; font-size: 13px; color: var(--soft); }
+  .study-st.good { color: color-mix(in srgb, var(--live) 75%, var(--ink)); }
+  .study-st.warn { color: var(--warn); }
+  .study-st.err { color: var(--danger); }
+  .study-notes { white-space: pre-wrap; max-height: 420px; overflow: auto; padding: 10px 12px; border-radius: 10px; background: var(--surface-2); font-size: 13px; line-height: 1.55; }
+  #studyBtn .i-spin { animation: spin 1s linear infinite; }
   .instr-actions { display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin-top: 8px; font-size: 12px; color: var(--soft); }
 
   /* ---------- Composer tipo chat ---------- */
@@ -414,9 +420,11 @@
           <span class="eyebrow" id="spaceEyebrow"></span>
           <h1 id="spaceTitle"></h1>
           <p class="desc" id="spaceDesc"></p>
+          <p class="study-st" id="studyState" hidden></p>
         </div>
         <div class="head-actions">
           <span class="badge" id="inUseBadge" hidden>En uso en la llamada</span>
+          <button class="btn" id="studyBtn" type="button" hidden title="La IA lee todo a fondo y prepara sus notas para responder al instante en la llamada">Estudiar</button>
           <button class="btn primary" id="useBtn" type="button" hidden>Usar en la llamada</button>
           <div class="menu-wrap">
             <button class="btn icon" id="moreBtn" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Más acciones"><svg class="i"><use href="#i-dots"/></svg></button>
@@ -430,6 +438,13 @@
       </div>
       <div class="space-body" id="spaceBody">
         <div id="docsBox"></div>
+        <details class="instr" id="studyBox" hidden>
+          <summary><svg class="i"><use href="#i-check"/></svg>Lo que aprendió <span class="hint" id="studyHint"></span><svg class="i chev"><use href="#i-chev"/></svg></summary>
+          <div class="instr-body">
+            <p>Sus notas de estudio. En la llamada las usa para responder al instante; si algo no coincide con un documento, manda el documento.</p>
+            <div class="study-notes" id="studyNotes"></div>
+          </div>
+        </details>
         <details class="instr" id="instrBox" hidden>
           <summary><svg class="i"><use href="#i-pen"/></svg>Cómo responde la IA en este proyecto <span class="hint" id="instrHint"></span><svg class="i chev"><use href="#i-chev"/></svg></summary>
           <div class="instr-body">
@@ -461,10 +476,11 @@
                 <button type="button" role="radio" data-p="anthropic">Claude</button>
                 <button type="button" role="radio" data-p="openai">OpenAI</button>
                 <button type="button" role="radio" data-p="openrouter">OpenRouter</button>
+                <button type="button" role="radio" data-p="claude-code">Claude (tu plan)</button>
               </div>
             </div>
             <div class="field">
-              <label class="field-label" for="keyInput">API key</label>
+              <label class="field-label" for="keyInput" id="keyLabel">API key</label>
               <div class="key-saved" id="keySaved" hidden>
                 <span class="ok"><svg class="i"><use href="#i-check"/></svg></span><span class="t" id="keySavedText"></span>
                 <button class="btn ghost" type="button" id="keyChange">Cambiar</button>
@@ -760,7 +776,60 @@
     $("useBtn").hidden = inUse;
     $("deleteLabel").textContent = proyecto ? "Eliminar proyecto" : "Vaciar";
     $("instrBox").hidden = !proyecto;
+    renderStudy(d);
   }
+
+  // ---------- Estudiar ----------
+  const studying = new Set();
+  function agoText(ms) {
+    const min = Math.round((Date.now() - ms) / 60000);
+    if (min < 1) return "hace un momento";
+    if (min < 60) return "hace " + min + " min";
+    const h = Math.round(min / 60);
+    if (h < 24) return "hace " + h + " h";
+    const days = Math.round(h / 24);
+    return "hace " + days + (days === 1 ? " día" : " días");
+  }
+  function setStudyState(text, cls) {
+    $("studyState").hidden = !text;
+    $("studyState").textContent = text || "";
+    $("studyState").className = "study-st " + (cls || "");
+  }
+  function renderStudy(d) {
+    const busy = studying.has(d.key);
+    const e = d.estudio;
+    $("studyBtn").hidden = !d.count;
+    $("studyBtn").disabled = busy;
+    $("studyBtn").innerHTML = busy ? '<svg class="i i-spin"><use href="#i-spin"/></svg>Estudiando…' : e ? "Volver a estudiar" : "Estudiar";
+    $("studyBox").hidden = !e;
+    if (e) {
+      $("studyNotes").textContent = e.notas;
+      $("studyHint").textContent = agoText(e.fecha);
+    }
+    if (busy) setStudyState("Leyendo todo a fondo y preparando sus notas. Con Opus tarda uno o dos minutos.", "");
+    else if (!d.count) setStudyState("", "");
+    else if (!e) setStudyState("Sin estudiar. Estúdialo antes de la llamada para que responda más rápido y más preciso.", "");
+    else if (!e.alDia) setStudyState("Agregaste o cambiaste documentos después de estudiar: vuelve a estudiarlo para que sus notas estén al día.", "warn");
+    else setStudyState("Estudiado " + agoText(e.fecha) + ". Listo para la llamada.", "good");
+  }
+  $("studyBtn").addEventListener("click", async () => {
+    const d = state.detail;
+    if (!d || studying.has(d.key)) return;
+    const key = d.key;
+    studying.add(key);
+    renderStudy(d);
+    try {
+      const r = await api("POST", "/espacios/" + enc(key) + "/estudiar");
+      toast("Listo: lo estudió en " + r.segundos + " s y quedó preparado para la llamada");
+    } catch (e) {
+      if (state.detail && state.detail.key === key) setStudyState("No pude estudiarlo: " + e.message, "err");
+      studying.delete(key);
+      if (state.detail && state.detail.key === key) { $("studyBtn").disabled = false; $("studyBtn").textContent = state.detail.estudio ? "Volver a estudiar" : "Estudiar"; }
+      return;
+    }
+    studying.delete(key);
+    if (state.detail && state.detail.key === key) await loadDetail(key, true);
+  });
 
   function renderDocs(d) {
     const box = $("docsBox");
@@ -1076,8 +1145,9 @@
     anthropic: { name: "Claude", url: "https://console.anthropic.com/settings/keys", where: "la consola de Anthropic" },
     openai: { name: "OpenAI", url: "https://platform.openai.com/api-keys", where: "la plataforma de OpenAI" },
     openrouter: { name: "OpenRouter", url: "https://openrouter.ai/keys", where: "openrouter.ai/keys" },
+    "claude-code": { name: "Claude (tu plan)", noKey: true },
   };
-  const KEY_SOURCE = { llavero: "Guardada en el Llavero de macOS", entorno: "Tomada de una variable de entorno", config: "Guardada en config.json" };
+  const KEY_SOURCE = { llavero: "Guardada en el Llavero de macOS", entorno: "Tomada de una variable de entorno", config: "Guardada en config.json", suscripcion: "Usa tu sesión de Claude Code en esta Mac (tu suscripción, sin API key)" };
   const ALL_CALL_APPS = ["us.zoom.xos", "com.hnc.Discord", "net.whatsapp.WhatsApp", "com.microsoft.teams2", "com.apple.FaceTime", "com.tinyspeck.slackmacgap", "ru.keepcoder.Telegram"];
   const aj = { data: null, prov: "gemini", editingKey: false, modelsFor: null, modo: "apps", apps: new Set(), appsLoaded: null, mics: null };
 
@@ -1086,7 +1156,9 @@
     const ia = aj.data.ia;
     const ready = ia.provider && ia.model && ia.keys[ia.provider];
     $("setupBanner").hidden = Boolean(ready);
-    $("setupText").textContent = !ia.keys[ia.provider || "gemini"] ? "Falta tu API key para que la IA pueda responder." : "Falta elegir el modelo de IA.";
+    $("setupText").textContent = !ia.keys[ia.provider || "gemini"]
+      ? (ia.provider === "claude-code" ? "No encuentro Claude Code en esta Mac para usar tu plan." : "Falta tu API key para que la IA pueda responder.")
+      : "Falta elegir el modelo de IA.";
     $("navAjMeta").innerHTML = ready ? "" : '<span class="in-use" style="background:var(--warn);box-shadow:none;display:inline-block"></span>';
     renderIaPill();
     renderAudioPill();
@@ -1152,13 +1224,22 @@
     $("keyForm").hidden = showSaved;
     $("keyCancel").hidden = !src;
     $("keySavedText").textContent = src ? KEY_SOURCE[src] : "";
-    $("keyInput").placeholder = "Pega tu API key de " + p.name;
-    $("keyHelp").innerHTML = 'Consíguela en <a href="' + p.url + '" target="_blank" rel="noopener">' + p.where + "</a>. "
-      + (aj.data.mac ? "Se guarda en el Llavero de macOS, nunca en un archivo." : "Se guarda en tu config.json.");
+    $("keyLabel").textContent = p.noKey ? "Cuenta" : "API key";
+    $("keyChange").hidden = Boolean(p.noKey);
+    if (p.noKey) {
+      // Sin key: o hay Claude Code en la Mac o hay que instalarlo e iniciar sesión.
+      $("keyForm").hidden = true;
+      $("keyHelp").innerHTML = src ? "Las respuestas salen de tu plan de Claude, con sus mismos límites de uso."
+        : "No encuentro Claude Code en esta Mac. Instálalo y entra con <code>claude</code> → /login; luego vuelve a abrir Ajustes.";
+    } else {
+      $("keyInput").placeholder = "Pega tu API key de " + p.name;
+      $("keyHelp").innerHTML = 'Consíguela en <a href="' + p.url + '" target="_blank" rel="noopener">' + p.where + "</a>. "
+        + (aj.data.mac ? "Se guarda en el Llavero de macOS, nunca en un archivo." : "Se guarda en tu config.json.");
+    }
     $("keyError").hidden = true;
     if (src) loadModels();
     else {
-      $("modelSelect").innerHTML = "<option>Primero guarda la API key</option>";
+      $("modelSelect").innerHTML = "<option>" + (p.noKey ? "Primero inicia sesión en Claude Code" : "Primero guarda la API key") + "</option>";
       $("modelSelect").disabled = true;
       $("modelUse").disabled = true;
       setModelState("", "");

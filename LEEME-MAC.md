@@ -68,10 +68,24 @@ freely contexto abrir                    # abre la carpeta en el Finder
 
 Abajo en la barra lateral, **Ajustes** cambia todo sin reiniciar Freely:
 
-- **Inteligencia artificial:** elige Gemini, Claude u OpenAI y pega la API key. Antes de guardarla se comprueba con el proveedor. Se guarda en el Llavero de macOS (`gemini-api-key`, `anthropic-api-key`, `openai-api-key`) y nunca vuelve al navegador. Luego elige el modelo (el recomendado es el más rápido en vivo) y **Probar y usar** le hace una pregunta corta antes de dejarlo en uso.
+- **Inteligencia artificial:** elige Gemini, Claude, OpenAI u OpenRouter y pega la API key (o **Claude (tu plan)**, que no la necesita: ver abajo). Antes de guardarla se comprueba con el proveedor. Se guarda en el Llavero de macOS (`gemini-api-key`, `anthropic-api-key`, `openai-api-key`) y nunca vuelve al navegador. Luego elige el modelo (el recomendado es el más rápido en vivo) y **Probar y usar** le hace una pregunta corta antes de dejarlo en uso.
 - **Audio:** dónde está la otra persona. **En una app** marca una o varias (Zoom, Meet en Chrome o Arc, WhatsApp, Teams…; las que están abiertas llevan ●, y en **Otra app abierta…** sale cualquier otra). También puedes elegir **Todo el audio del Mac** o **En persona** (solo micrófono). Ahí mismo eliges tu micrófono. **Aplicar** cambia las fuentes al instante.
 
 Si falta la key o el modelo, la vista **En vivo** muestra un aviso con un botón a Ajustes. `freely config` sigue funcionando igual desde la terminal.
+
+### Claude con tu plan (sin API key)
+
+Si tienes Claude Code instalado y con sesión iniciada en tu Mac (`claude` → /login), elige **Claude (tu plan)** en Ajustes: no pide API key y las respuestas salen de tu suscripción de Claude, con sus mismos límites de uso. Puedes elegir `haiku` (el más rápido), `sonnet` u `opus`; los tres apuntan siempre a la versión más nueva.
+
+Freely llama a Claude Code en modo headless, sin herramientas, sin MCP y sin tu CLAUDE.md: solo con el prompt de Freely y tus documentos. Para no esperar a que Claude arranque en cada pregunta, deja uno encendido con el contexto de la llamada ya cargado; así la primera palabra sale en ~1 s, también con Opus. Esperando no gasta nada de tu plan, y se vuelve a preparar solo cuando cambias de espacio, de documentos o de ajustes, o cuando alguien empieza a hablar.
+
+## Estudiar antes de la llamada
+
+En cada espacio, **Estudiar** hace que la IA lea todos los documentos a fondo (con el modelo que tengas en uso) y escriba sus notas de estudio: de qué trata, los datos clave, unas 25 preguntas probables con la respuesta hablada, las preguntas difíciles y lo que no está en los documentos. Tarda uno o dos minutos con Opus, así que hazlo antes de la llamada.
+
+- Las notas se guardan en `.estudio.md`, dentro de la carpeta del espacio, y las ves en **Lo que aprendió**.
+- En la llamada van junto con los documentos: la IA ya tiene lo pensado y responde más rápido y más preciso. Si una nota y un documento no coinciden, manda el documento.
+- Si agregas o cambias documentos después de estudiar, el panel te avisa y las notas dejan de usarse hasta que lo vuelvas a estudiar.
 
 ## El rol de la IA
 
